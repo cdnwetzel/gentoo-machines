@@ -16,6 +16,7 @@ machines/           Per-machine kernel configs, make.conf, hardware docs
   mbp-2015/         MacBook Pro 12,1 Early 2015 (Broadwell) - RETIRED (macOS 12, kids' machine)
   asrock-b550/      ASRock B550 / Ryzen 9 5950X - PRODUCTION
   precision-t5810/  Dell Precision T5810 / Xeon E5 - PRODUCTION
+  precision-7920/   Dell Precision 7920 / 2x Xeon Gold 6152 - PRE-HARVEST (T5810 successor)
   precision-7960/   Dell Precision 7960 / Xeon W5 (reference only)
   surface-pro-6/    Surface Pro 6 (Kaby Lake-R) - PRODUCTION
   surface-pro-9/    Surface Pro 9 (planned)
@@ -40,6 +41,7 @@ INSTALL.md          General-purpose installation guide (any machine)
 | 9 | Surface Pro 9 | 12th Gen Intel | Intel Iris Xe | Planned | Windows 11 Pro |
 | 10 | Beelink MINI S | Celeron N5095A (Jasper Lake) | Intel UHD (Gen11 LP) | Production | Gentoo |
 | 11 | Dell OptiPlex 3090 SFF | i5-10505 (Comet Lake) | Intel UHD 630 + NVIDIA RTX A1000 8GB | Production | Gentoo |
+| 12 | Dell Precision 7920 | 2x Xeon Gold 6152 44C/88T (Skylake-SP) | 2x NVIDIA RTX A4500 (moving from T5810) | Pre-harvest (configs staged) | T5810's Gentoo SSD, pending move |
 
 NVIDIA machines will use **proprietary nvidia-drivers**. Surface Pro 6 runs stock gentoo-sources; Surface Pro 9 will need **linux-surface** kernel patches.
 
@@ -468,6 +470,16 @@ cd /usr/src/linux && make olddefconfig && make -j$(nproc)
 | `machines/precision-t5810/headroom-lib.initd` | OpenRC service: headroom-lib-server on :8788 (cwdotcom compression endpoint) |
 | `machines/precision-t5810/headroom-lib.confd` | Env config for the lib server: bind 127.0.0.1:8788, shares venv with headroom-proxy |
 | ~~`machines/precision-t5810/harvest/`~~ | Harvest logs not committed (generated at `/tmp/t5810-harvest/` during build) |
+
+### Dell Precision 7920 (Pre-harvest — T5810 successor)
+
+- **Status**: Out for warranty repair/replacement as of 2026-12-16. Directory created from the T5810's files with the migration blockers fixed; no harvest yet. Every 7920-specific fact is marked PRE-HARVEST in the files.
+- **Plan**: The T5810's NVMe, GPUs + NVLink bridge and DIMMs move over; the install is not redone. The SSD has already booted in this chassis.
+- **Architecture**: x86_64, 2x 22C/44T (Skylake-SP, AVX-512, no VNNI), 2 NUMA nodes, 384GB DDR4 ECC
+- **Compiler flags**: still `-march=broadwell -O2 -pipe` on purpose — switch to `skylake-avx512` only after the T5810 is retired as the fallback host
+- **Kernel**: one kernel boots both machines (`EDAC_SKX` + `EDAC_SBRIDGE`, `E1000E` + `IGB`, `NR_CPUS=88`, `X86_NATIVE_CPU` off)
+- **Hostname trap**: the SSD arrives named `precision-t5810`, and the tools match hostname before DMI — rename the host or pass `--machine precision-7920`
+- **Hardware ref and migration sequence**: `machines/precision-7920/HARDWARE.md`
 
 ### Surface Pro 6 (Production)
 

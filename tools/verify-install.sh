@@ -65,6 +65,7 @@ case "$PRODUCT" in
     *"NUC11"*)          MACHINE="nuc11"; HAS_INTEL_GPU=1; HAS_WIFI=1; HAS_BLUETOOTH=1; WIFI_DRIVER="iwlwifi" ;;
     *"Surface Pro"*)    MACHINE="surface-pro-6"; HAS_INTEL_GPU=1; HAS_WIFI=1; HAS_BLUETOOTH=1; IS_LAPTOP=1; WIFI_DRIVER="mwifiex_pcie" ;;
     *"Precision T5810"*|*"Precision Tower 5810"*) MACHINE="precision-t5810"; HAS_NVIDIA=1 ;;
+    *"Precision 7920"*) MACHINE="precision-7920"; HAS_NVIDIA=1 ;;
     *"Precision 7960"*) MACHINE="precision-7960"; HAS_NVIDIA=1 ;;
     *"MINI S"*)         MACHINE="beelink-minis"; HAS_INTEL_GPU=1; HAS_WIFI=1; HAS_BLUETOOTH=1; WIFI_DRIVER="iwlwifi" ;;
     *"OptiPlex 3090"*)  MACHINE="optiplex-3090"; HAS_NVIDIA=1; HAS_INTEL_GPU=1 ;;
@@ -275,7 +276,7 @@ case "$MACHINE" in
     xps-9510)       check_service thermald; check_service tlp ;;
     mbp-2015)       check_service mbpfan; check_service sshd ;;
     surface-pro-6)  check_service sshd ;;
-    precision-t5810) check_service sshd ;;
+    precision-t5810|precision-7920) check_service sshd ;;
     asrock-b550) check_service sshd ;;
     beelink-minis) check_service sshd; check_service thermald ;;
     optiplex-3090) check_service sshd ;;
@@ -413,7 +414,7 @@ case "$MACHINE" in
             fail "Ollama firewall table not loaded (verifier port wide open)"
         fi
         ;;
-    precision-t5810)
+    precision-t5810|precision-7920)
         # ECC memory
         if [ -d /sys/devices/system/edac/mc ]; then
             MC_COUNT=$(ls -d /sys/devices/system/edac/mc/mc* 2>/dev/null | wc -l)

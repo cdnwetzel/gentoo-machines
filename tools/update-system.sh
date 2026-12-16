@@ -92,6 +92,7 @@ declare -A MACHINES=(
     [surface-pro-6]="hostname=surface-pro-6|dmi=Surface Pro|gpu=intel|patches="
     [nuc11]="hostname=nuc11|dmi=NUC11TNBi5|gpu=intel|patches=intel_idle-add-tiger-lake"
     [precision-t5810]="hostname=precision-t5810|dmi=Precision Tower 5810|gpu=nvidia|patches="
+    [precision-7920]="hostname=precision-7920|dmi=Precision 7920|gpu=nvidia|patches="
     [asrock-b550]="hostname=asrock-b550|dmi=Asrock B550|gpu=nvidia|patches="
     [beelink-minis]="hostname=beelink-minis|dmi=MINI S|gpu=intel|patches="
     [optiplex-3090]="hostname=optiplex-3090|dmi=OptiPlex 3090|gpu=nvidia|patches="
@@ -1400,7 +1401,7 @@ verify_machine_specific() {
     # WiFi
     header "WiFi"
     case "$machine" in
-        precision-t5810|optiplex-3090)
+        precision-t5810|precision-7920|optiplex-3090)
             info "No WiFi (wired desktop)"
             ;;
         xps-9510|xps-9315|nuc11|beelink-minis)
@@ -1485,6 +1486,25 @@ verify_machine_specific() {
                 fi
             else
                 warn "sb_edac not loaded (ECC monitoring unavailable)"
+            fi
+            ;;
+        precision-7920)
+            header "Dell Workstation Platform"
+            local cpus
+            cpus=$(nproc --all 2>/dev/null || echo 0)
+            if [[ "$cpus" -eq 88 ]]; then
+                info "88 CPUs online"
+            else
+                warn "${cpus} CPUs online, expected 88 (check NR_CPUS and both sockets)"
+            fi
+            if grep -q "^skx_edac " /proc/modules 2>/dev/null; then
+                info "skx_edac loaded (ECC memory)"
+                local ce ue
+                ce=$(cat /sys/devices/system/edac/mc/mc*/ce_count 2>/dev/null | awk '{s+=$1}END{print s+0}')
+                ue=$(cat /sys/devices/system/edac/mc/mc*/ue_count 2>/dev/null | awk '{s+=$1}END{print s+0}')
+                info "EDAC all controllers: ${ce} correctable, ${ue} uncorrectable errors"
+            else
+                warn "skx_edac not loaded (ECC monitoring unavailable)"
             fi
             ;;
     esac
