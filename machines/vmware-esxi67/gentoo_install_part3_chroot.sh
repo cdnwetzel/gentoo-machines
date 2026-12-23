@@ -401,10 +401,17 @@ grep -q "CONFIG_DRM_VMWGFX=y" /boot/config-*    || { echo "  [FAIL] DRM_VMWGFX n
 
 echo "[11.4b] Configuring RDP server (xrdp + xorgxrdp)..."
 if qlist -I net-misc/xrdp &>/dev/null; then
-    # RDP logins land in XFCE — xsession for future users and the install user
-    echo "startxfce4" > /etc/skel/.xsession
-    [[ -n "${USERNAME:-}" && -d "/home/$USERNAME" ]] && \
-        { echo "startxfce4" > "/home/$USERNAME/.xsession"; chown "$USERNAME:$USERNAME" "/home/$USERNAME/.xsession"; }
+    # RDP logins land in XFCE. Gentoo's /etc/xrdp/startwm.sh sources
+    # /etc/X11/xinit/xinitrc, which picks the session from XSESSION via
+    # /etc/X11/chooser.sh and never reads ~/.xsession. With XSESSION unset it
+    # falls back to twm+xterm, which aren't installed, so the session exits
+    # a second after login ("Configuring remote session", then gone).
+    # As-built 2026-12-22 wrote ~/.xsession only and hit exactly that.
+    echo 'XSESSION="Xfce4"' > /etc/env.d/90xsession
+    env-update
+    echo "  [OK] XSESSION=Xfce4 (/etc/env.d/90xsession)"
+    # Root gets SSH keys only; refuse it over RDP
+    sed -i 's/^AllowRootLogin *=.*/AllowRootLogin=false/' /etc/xrdp/sesman.ini
     # xorgxrdp provides the Xorg backend session in xrdp.ini
     for svc in xrdp-sesman xrdp; do
         if [[ -f "/etc/init.d/$svc" ]]; then

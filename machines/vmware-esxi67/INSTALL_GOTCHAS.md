@@ -51,3 +51,14 @@ penalty briefly refuses connections after repeated failed logins; it clears with
 - `CPUID marked event ... unavailable`: the hypervisor hides perf counters.
 - `intel_powerclamp: CPU does not support MWAIT`: gone once `kernel_config.sh` drops powerclamp.
 - `sd 0:0:0:0: [sda] Assuming drive cache: write through`: normal for a virtual disk.
+
+## 9. xrdp session closes right after login: set XSESSION, not ~/.xsession
+Gentoo's `/etc/xrdp/startwm.sh` sources `/etc/X11/xinit/xinitrc`, which asks
+`/etc/X11/chooser.sh` for the session named by `XSESSION`. It never reads `~/.xsession`. With
+`XSESSION` unset it falls back to twm + xterm, and with neither installed the session exits about
+a second after login: the client shows "Configuring remote session" and then disconnects.
+`~/.xorgxrdp.10.log` ends in `Server terminated successfully (0)` with no error. Fix:
+```
+echo 'XSESSION="Xfce4"' > /etc/env.d/90xsession && env-update
+```
+LightDM is unaffected because it reads `.desktop` session files instead.

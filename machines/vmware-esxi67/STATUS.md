@@ -56,6 +56,7 @@ and `deploy-portage.sh` detect the machine; repo and live portage config agree.
 | 10 | Info | 29 unread `eselect news` items | read them | Owner |
 | 11 | Info | Fedora ISO still attached as `sr0` | disconnect in ESXi | Owner |
 | 12 | Info | `package.env` is a single file; `deploy-portage.sh` expects the `package.env/` directory layout | `tools/migrate-package-env.sh --apply` | Fixed 2026-12-23 (directives identical; `00-notmpfs` in sync) |
+| 13 | High | RDP logs in, shows "Configuring remote session", then closes. `startwm.sh` → `xinitrc` → `chooser.sh` picks the session from `XSESSION`, which was unset; `~/.xsession` is never read. The fallback (twm + xterm) isn't installed, so the session exits about a second after login | `XSESSION="Xfce4"` in `/etc/env.d/90xsession` + `env-update`; part3 [11.4b] and `verify-install.sh` now cover it | Fixed 2026-12-23 |
 
 ### Kernel changes queued in kernel_config.sh
 

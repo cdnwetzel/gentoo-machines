@@ -681,7 +681,7 @@ cd /usr/src/linux && make olddefconfig && make -j$(nproc)
 | `machines/vmware-esxi67/harvest/` | harvest.sh + deep_harvest.sh from the running install (2026-12-23) |
 | `machines/vmware-esxi67/HARDWARE.md` | Virtual hardware reference |
 | `machines/vmware-esxi67/STATUS.md` | Verification results, findings table, rebuild steps |
-| `machines/vmware-esxi67/INSTALL_GOTCHAS.md` | 8 VMware-guest lessons |
+| `machines/vmware-esxi67/INSTALL_GOTCHAS.md` | 9 VMware-guest lessons |
 
 ## Future Machine Notes
 

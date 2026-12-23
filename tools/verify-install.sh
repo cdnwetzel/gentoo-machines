@@ -552,6 +552,11 @@ case "$MACHINE" in
         grep -qE '^AllowRootLogin *= *false' /etc/xrdp/sesman.ini 2>/dev/null \
             && pass "xrdp: root login refused" \
             || warn "xrdp: AllowRootLogin is not false (root can log in over RDP)"
+        # startwm.sh -> xinitrc -> chooser.sh reads XSESSION, never ~/.xsession;
+        # unset means a twm/xterm failsafe that isn't installed, so RDP drops at once
+        XS=$(sh -c '. /etc/profile >/dev/null 2>&1; /etc/X11/chooser.sh' 2>/dev/null)
+        [ -n "$XS" ] && pass "xrdp session resolves to $XS" \
+            || fail "XSESSION unset — RDP sessions exit right after login (echo 'XSESSION=\"Xfce4\"' > /etc/env.d/90xsession; env-update)"
         [ -e /root/FIRST-LOGIN-PASSWORDS.txt ] \
             && warn "/root/FIRST-LOGIN-PASSWORDS.txt still present — delete it once passwords are changed" \
             || pass "No leftover first-login password file"
