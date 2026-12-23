@@ -6,7 +6,7 @@
 
 ## High Priority — vmware-esxi67 (first VM)
 
-- [ ] **Rebuild vmware-esxi67 with `-march=skylake-avx512`**: built 2026-12-22 with `cascadelake`, which turns on AVX-512 VNNI the vCPU doesn't have (SIGILL risk). Live `make.conf` already fixed 2026-12-23; remaining: `emerge -e @world`, then `verify-install.sh`. Details and the remaining open items: `machines/vmware-esxi67/STATUS.md` [live]
+- [ ] **Rebuild vmware-esxi67 with `-march=skylake-avx512`**: built 2026-12-22 with `cascadelake`, which turns on AVX-512 VNNI the vCPU doesn't have (SIGILL risk). Live `make.conf` already fixed 2026-12-23. **In progress**: `emerge --emptytree --keep-going @world` (840 packages) + `@preserved-rebuild` started 2026-12-23 10:40 EST in root tmux session `rebuild` (`/root/rebuild-skylake-avx512.sh`); 557/840 and 0 failures at 15:15, est. done late 2026-12-23. Log `/var/log/emerge-rebuild-skylake-avx512.log` (world-readable), done when it ends in `=== DONE rc=N`. Then: check `Failed to emerge`, run `verify-install.sh` (root) or `update-system.sh verify` (chris), close STATUS.md finding 1. Details and the remaining open items: `machines/vmware-esxi67/STATUS.md` [live]
 - [ ] Next vmware-esxi67 kernel update: confirm the queued `kernel_config.sh` changes landed (VMware absolute mouse, vsock, `X86_NATIVE_CPU` off) [live]
 
 ## Medium Priority — Hardware Tasks (require physical access)
