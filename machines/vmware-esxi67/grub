@@ -1,0 +1,16 @@
+# /etc/default/grub - vmware-esxi67 (VMware SVGA II guest)
+# After editing: grub-mkconfig -o /boot/grub/grub.cfg
+
+GRUB_DISTRIBUTOR="Gentoo"
+
+GRUB_TIMEOUT=5
+GRUB_TIMEOUT_STYLE=menu
+
+# Kernel command line
+# - mitigations left at kernel default (auto) — fleet policy
+# - no i915/NVIDIA params — VMware SVGA II via vmwgfx DRM driver
+GRUB_CMDLINE_LINUX=""
+
+GRUB_GFXMODE=auto
+
+GRUB_DISABLE_LINUX_PARTUUID=false

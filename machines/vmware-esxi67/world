@@ -1,0 +1,104 @@
+# /var/lib/portage/world - vmware-esxi67 (VMware ESXi 6.7 guest)
+# Derived from shared/world minus hardware not present in the VM
+# (NVIDIA GPU, Bluetooth, WiFi, laptop thermal daemons) plus open-vm-tools.
+
+# System Administration
+app-admin/eclean-kernel
+app-admin/metalog
+app-admin/sudo
+sys-process/cronie
+app-portage/cpuid2cpuflags
+app-portage/gentoolkit
+sys-apps/dmidecode
+sys-apps/i2c-tools
+sys-apps/lm-sensors
+sys-apps/pciutils
+sys-apps/usbutils
+
+# Boot & Kernel
+sys-boot/grub
+sys-firmware/intel-microcode
+sys-kernel/gentoo-sources
+sys-kernel/installkernel
+sys-kernel/linux-firmware
+
+# Memory Management
+sys-block/zram-init
+sys-apps/earlyoom
+
+# VMware guest integration
+app-emulation/open-vm-tools
+
+# Session & Auth
+sys-auth/elogind
+sys-fs/udisks
+
+# Networking (wired)
+gnome-extra/nm-applet
+net-misc/networkmanager
+net-misc/openssh
+x11-apps/xhost
+
+# VPN
+net-vpn/networkmanager-sstp
+
+# Remote Desktop
+net-misc/remmina
+
+# Fonts
+media-fonts/noto-emoji
+
+# Graphics & Video
+x11-apps/xrandr
+x11-drivers/xf86-input-libinput
+
+# Hardware Control
+sys-power/acpilight
+sys-power/acpid
+sys-power/cpupower
+
+# Audio (PipeWire — fleet-consistent desktop stack)
+media-sound/alsa-utils
+media-sound/pavucontrol
+media-video/pipewire
+media-video/wireplumber
+xfce-extra/xfce4-pulseaudio-plugin
+
+# XFCE Desktop
+x11-misc/lightdm
+xfce-base/xfce4-meta
+xfce-base/xfce4-power-manager
+xfce-extra/xfce4-screenshooter
+xfce-extra/xfce4-taskmanager
+
+# Web Browsers (fleet standard, prebuilt binaries)
+www-client/google-chrome
+www-client/microsoft-edge
+
+# CLI Tools
+app-arch/zip
+app-misc/jq
+app-misc/fastfetch
+app-misc/tmux
+app-text/tesseract
+app-text/tree
+net-fs/sshfs
+sys-process/btop
+sys-process/htop
+www-client/lynx
+x11-misc/xclip
+
+# Development
+dev-util/github-cli
+app-editors/vscode
+dev-db/unixODBC
+dev-python/pip
+dev-util/geany
+dev-util/ccache
+dev-vcs/git
+net-libs/nodejs
+
+# Remote Desktop (native Windows/macOS RDP clients -> xrdp)
+net-misc/xrdp
+net-misc/xorgxrdp
+net-misc/chrony

@@ -4,6 +4,11 @@
 
 (none — all XPS 9510 kernel config items resolved)
 
+## High Priority — vmware-esxi67 (first VM)
+
+- [ ] **Rebuild vmware-esxi67 with `-march=skylake-avx512`**: built 2026-12-22 with `cascadelake`, which turns on AVX-512 VNNI the vCPU doesn't have (SIGILL risk). Live `make.conf` already fixed 2026-12-23; remaining: `emerge -e @world`, then `verify-install.sh`. Details and the remaining open items: `machines/vmware-esxi67/STATUS.md` [live]
+- [ ] Next vmware-esxi67 kernel update: confirm the queued `kernel_config.sh` changes landed (VMware absolute mouse, vsock, `X86_NATIVE_CPU` off) [live]
+
 ## Medium Priority — Hardware Tasks (require physical access)
 
 - [x] ~~**T5810 GPU upgrade**: Replace 2x GTX 1050 Ti with 1x RTX A1000 8GB (hand-me-down from 7960)~~ — superseded and completed: installed **2x RTX A4500 (Ampere, 20GB ECC each) + 4-link NVLink bridge** for a 40GB tensor-parallel pool. Pin lifted from `=nvidia-drivers-580*` (Pascal legacy) to current branch; HARDWARE.md, CLAUDE.md, README.md, install script, world, package.use/accept_keywords, make.conf all updated. `kernel-open` USE flag still disabled (default closed-source modules; flip if desired). [hardware ✓]

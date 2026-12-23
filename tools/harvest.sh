@@ -379,6 +379,7 @@ if [ -f /proc/cpuinfo ]; then
     FAMILY=$(grep -m1 'cpu family' /proc/cpuinfo | awk '{print $4}')
     MODEL=$(grep -m1 '^model[[:space:]]*:' /proc/cpuinfo | awk '{print $3}')
     echo "  vendor=$VENDOR family=$FAMILY model=$MODEL" >> "$LOG_FILE"
+    grep -qw hypervisor /proc/cpuinfo && echo "  NOTE: running under a hypervisor — the guest may see fewer features than the host CPU model implies" >> "$LOG_FILE"
 
     MARCH="unknown"
     if [ "$VENDOR" = "GenuineIntel" ]; then
@@ -389,8 +390,18 @@ if [ -f /proc/cpuinfo ]; then
             6:60|6:63|6:69|6:70) MARCH="haswell" ;;
             # Broadwell (client + Xeon EP/DE)
             6:61|6:71|6:79|6:86) MARCH="broadwell" ;;
-            # Skylake (client + Xeon SP)
-            6:78|6:94|6:85)      MARCH="skylake" ;;
+            # Skylake client
+            6:78|6:94)           MARCH="skylake" ;;
+            # Model 85 is three server generations (Skylake-SP, Cascade Lake,
+            # Cooper Lake). Decide from the flags the kernel actually sees, not
+            # the model name: a hypervisor can mask features (vmware-esxi67's
+            # Cascade Lake host presents no avx512_vnni to the guest).
+            6:85)
+                FLAGS85=$(grep -m1 '^flags' /proc/cpuinfo)
+                if   grep -qw avx512_bf16 <<<"$FLAGS85"; then MARCH="cooperlake"
+                elif grep -qw avx512_vnni <<<"$FLAGS85"; then MARCH="cascadelake"
+                elif grep -qw avx512f     <<<"$FLAGS85"; then MARCH="skylake-avx512"
+                else MARCH="skylake"; fi ;;
             # Kaby Lake / Coffee Lake / Whiskey Lake / Amber Lake (GCC: -march=skylake)
             6:142|6:158)  MARCH="skylake" ;;
             # Comet Lake
@@ -435,6 +446,14 @@ if [ -f /proc/cpuinfo ]; then
 
     echo "  Suggested: -march=$MARCH" >> "$LOG_FILE"
     echo "  For make.conf: COMMON_FLAGS=\"-march=$MARCH -O2 -pipe\"" >> "$LOG_FILE"
+    # Ground truth when a compiler is present: what GCC detects on this CPU.
+    # (Printed after "Suggested:" on purpose — machine-profile.sh reads the
+    # first "Suggested:" line.)
+    if command -v gcc >/dev/null 2>&1; then
+        NATIVE=$(gcc -march=native -Q --help=target 2>/dev/null | awk '$1=="-march=" {print $2}')
+        [ -n "$NATIVE" ] && echo "  gcc -march=native resolves to: $NATIVE" >> "$LOG_FILE"
+        [ -n "$NATIVE" ] && [ "$NATIVE" != "$MARCH" ] && echo "  WARNING: suggestion ($MARCH) != gcc native ($NATIVE) — prefer the gcc answer" >> "$LOG_FILE"
+    fi
 
     # Note about GCC version requirements
     case "$MARCH" in

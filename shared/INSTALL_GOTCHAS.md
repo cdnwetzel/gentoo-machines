@@ -546,3 +546,29 @@ $(blkid ... 2>/dev/null || echo 'NOT FOUND')           # blkid timing
 ```
 **Prevention**: Audit all scripts with pipefail in mind. Any bare grep, ls with
 globs, or command substitution that can fail needs a guard.
+
+## 39. -march From the CPU Name Is Wrong Under a Hypervisor
+**Problem (vmware-esxi67)**: The build picked `-march=cascadelake` because the host CPU is a
+Xeon Gold 6240. ESXi doesn't pass AVX-512 VNNI to the guest, so GCC is allowed to emit
+instructions the vCPU can't run (SIGILL, sporadic, in whichever package auto-vectorized into them).
+`harvest.sh` had the opposite bug: it mapped all of family 6 model 85 to `skylake`, which drops AVX-512.
+**Fix**: Take the answer from the CPU as the kernel sees it:
+```bash
+gcc -march=native -Q --help=target | grep -- '-march='    # ground truth
+grep -o 'avx512[a-z_0-9]*' /proc/cpuinfo | sort -u         # what is really exposed
+```
+then rebuild with `emerge -e @world` if the old flag enabled anything missing.
+**Prevention**: `harvest.sh` now decides model 85 from the flags (cooperlake / cascadelake /
+skylake-avx512 / skylake), notes when it's under a hypervisor, and prints the `gcc -march=native` answer.
+`verify-install.sh` warns on every machine when the `make.conf` `-march` enables an ISA extension
+the CPU lacks.
+
+## 40. Unattended Installs From a Live ISO Lose Everything Not on the Target Disk
+**Problem (vmware-esxi67)**: The install ran unattended from a Fedora live session. Its
+transcript, part1/part2, and the console output that printed the random first-login passwords
+lived in RAM and were gone after reboot. The only copy of the passwords was in
+`/root/FIRST-LOGIN-PASSWORDS.txt` on the target, which you can only read once you're logged in.
+**Fix**: GRUB `init=/bin/bash`, then `mount -o remount,rw /dev/<root>` (name the device; there's no udev
+to resolve fstab's `UUID=`), then `passwd`. See `machines/vmware-esxi67/INSTALL_GOTCHAS.md` #7.
+**Prevention**: Stage public keys as `$CONFIGS/authorized_keys` so part3 installs them (vmware-esxi67
+part3 [4.6]). Copy install scripts and logs onto the target disk, or another persistent place, before rebooting.

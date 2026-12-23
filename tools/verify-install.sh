@@ -81,6 +81,8 @@ fi
 if [[ "$MACHINE" == "unknown" ]]; then
     case "$HOSTNAME" in
         *"asrock-b550"*) MACHINE="asrock-b550"; HAS_NVIDIA=1; HAS_WIFI=1; HAS_BLUETOOTH=1; WIFI_DRIVER="iwlwifi" ;;
+        # VMware DMI ("VMware7,1") is shared by every VM, so match the hostname
+        *"vmware-esxi67"*) MACHINE="vmware-esxi67" ;;
     esac
 fi
 
@@ -109,6 +111,22 @@ if [ "$KERR" -gt 20 ]; then
     warn "dmesg has $KERR error/fail lines — review with: dmesg | grep -iE 'error|fail'"
 else
     pass "dmesg errors: $KERR (normal range)"
+fi
+
+# -march sanity: every ISA extension the make.conf -march enables must exist
+# on this CPU, or GCC can emit instructions that SIGILL. Matters most under a
+# hypervisor, where the guest sees fewer features than the host CPU's name
+# implies (vmware-esxi67: host Cascade Lake, guest has no AVX-512 VNNI).
+# Intrinsic-only extensions are skipped: GCC never emits them on its own.
+MARCH=$(sed -n 's/^COMMON_FLAGS=.*-march=\([^ "]*\).*/\1/p' /etc/portage/make.conf 2>/dev/null | head -1)
+if [[ -n "$MARCH" && "$MARCH" != "native" ]] && command -v gcc &>/dev/null; then
+    isa() { gcc -march="$1" -Q --help=target 2>/dev/null | awk '$2=="[enabled]" && $1 ~ /^-m[a-z0-9]+$/ {print $1}' | sort; }
+    EXTRA=$(comm -23 <(isa "$MARCH") <(isa native) | grep -vE '^-m(sgx|ptwrite|waitpkg|uintr|serialize|tsxldtrk|hreset|enqcmd|cldemote|movdiri|movdir64b|pconfig|wbnoinvd|rdpid|shstk|kl|widekl)$' | tr '\n' ' ')
+    if [[ -z "$EXTRA" ]]; then
+        pass "make.conf -march=$MARCH: every enabled ISA extension exists on this CPU"
+    else
+        warn "make.conf -march=$MARCH enables extensions this CPU lacks: ${EXTRA}— binaries may SIGILL (gcc -march=native resolves to: $(gcc -march=native -Q --help=target 2>/dev/null | awk '$1=="-march=" {print $2}'))"
+    fi
 fi
 
 echo ""
@@ -281,6 +299,7 @@ case "$MACHINE" in
     beelink-minis) check_service sshd; check_service thermald ;;
     optiplex-3090) check_service sshd ;;
     optiplex-3080) check_service sshd; check_service thermald; check_service earlyoom ;;
+    vmware-esxi67) for s in sshd chronyd earlyoom vmware-tools xrdp xrdp-sesman; do check_service "$s"; done ;;
 esac
 
 echo ""
@@ -513,6 +532,33 @@ case "$MACHINE" in
         else
             warn "zram0 not active — check zram-init config"
         fi
+        ;;
+    vmware-esxi67)
+        # VMware paravirtual drivers — all built-in (no initramfs; PVSCSI is the root disk path)
+        for m in vmw_pvscsi vmxnet3 vmwgfx vmw_vmci vmw_balloon; do check_module "$m"; done
+        if pgrep -x vmtoolsd &>/dev/null; then
+            pass "vmtoolsd running (ESXi graceful shutdown + guest info)"
+        else
+            fail "vmtoolsd not running — ESXi cannot shut this guest down cleanly"
+        fi
+        # chrony owns the clock; VMware periodic timesync would fight it
+        TS=$(vmware-toolbox-cmd timesync status 2>/dev/null || true)
+        [ "$TS" = "Disabled" ] && pass "VMware timesync disabled (chrony owns the clock)" \
+            || warn "VMware timesync is '${TS:-unknown}' — vmware-toolbox-cmd timesync disable"
+        # xrdp is the primary desktop path; it comes from GURU, which must sync
+        grep -qE '^auto-sync *= *yes' /etc/portage/repos.conf/guru.conf 2>/dev/null \
+            && pass "GURU overlay auto-syncs (xrdp security updates arrive)" \
+            || warn "GURU auto-sync off — xrdp (network-facing) never updates on emerge --sync"
+        grep -qE '^AllowRootLogin *= *false' /etc/xrdp/sesman.ini 2>/dev/null \
+            && pass "xrdp: root login refused" \
+            || warn "xrdp: AllowRootLogin is not false (root can log in over RDP)"
+        [ -e /root/FIRST-LOGIN-PASSWORDS.txt ] \
+            && warn "/root/FIRST-LOGIN-PASSWORDS.txt still present — delete it once passwords are changed" \
+            || pass "No leftover first-login password file"
+        # always-on: ESXi owns power state; the guest must never suspend itself
+        grep -q "IdleAction=ignore" /etc/elogind/logind.conf.d/always-on.conf 2>/dev/null \
+            && pass "always-on: elogind sleep/suspend disabled" \
+            || fail "always-on.conf missing — a suspended guest looks hung to ESXi"
         ;;
     *)
         echo "  No machine-specific checks for: $MACHINE"

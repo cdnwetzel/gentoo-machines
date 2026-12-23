@@ -97,6 +97,7 @@ declare -A MACHINES=(
     [beelink-minis]="hostname=beelink-minis|dmi=MINI S|gpu=intel|patches="
     [optiplex-3090]="hostname=optiplex-3090|dmi=OptiPlex 3090|gpu=nvidia|patches="
     [optiplex-3080]="hostname=optiplex-3080|dmi=OptiPlex 3080|gpu=intel|patches="
+    [vmware-esxi67]="hostname=vmware-esxi67|dmi=VMware7,1|gpu=vmware|patches="
 )
 
 # ============================================================================
@@ -1262,6 +1263,9 @@ do_verify() {
             benign_dmesg+='|_TZ\.ETMD'                                    # Dell BIOS bug: ACPI thermal zone references undefined symbol; thermald handles thermal mgmt regardless
             benign_dmesg+='|Aborting method \\_SB\.IETM\._OSC'             # Intel DPTF _OSC probe — Dell doesn't expose Dynamic Tuning firmware path to Linux; thermald handles thermal mgmt regardless
             ;;
+        vmware-esxi67)
+            benign_dmesg+='|bridge window \[io +size 0x1000\]: failed to assign'  # ESXi presents 32 virtual PCIe root ports; 16-bit I/O space runs out before the last ones. Nothing sits behind them (PVSCSI and VMXNET3 are on 03:00/0b:00 and bind fine)
+            ;;
     esac
 
     header "Boot Messages"
@@ -1386,6 +1390,14 @@ verify_machine_specific() {
                 info "No NVIDIA errors in dmesg"
             fi
             ;;
+        vmware)
+            # vmwgfx is built in (=y) on the VMware guest, so it never shows in /proc/modules
+            if [[ -d /sys/module/vmwgfx ]]; then
+                info "vmwgfx present (built-in)"
+            else
+                warn "vmwgfx not present — VMware SVGA console/X will fall back to efifb"
+            fi
+            ;;
         intel)
             if grep -q "^i915 " /proc/modules 2>/dev/null; then
                 info "i915 loaded"
@@ -1401,7 +1413,7 @@ verify_machine_specific() {
     # WiFi
     header "WiFi"
     case "$machine" in
-        precision-t5810|precision-7920|optiplex-3090)
+        precision-t5810|precision-7920|optiplex-3090|vmware-esxi67)
             info "No WiFi (wired desktop)"
             ;;
         xps-9510|xps-9315|nuc11|beelink-minis)
@@ -1486,6 +1498,32 @@ verify_machine_specific() {
                 fi
             else
                 warn "sb_edac not loaded (ECC monitoring unavailable)"
+            fi
+            ;;
+        vmware-esxi67)
+            header "VMware Guest"
+            local m
+            for m in vmw_pvscsi vmxnet3 vmw_vmci vmw_balloon; do
+                if [[ -d /sys/module/$m ]]; then
+                    info "${m} present"
+                else
+                    warn "${m} missing (expected built-in)"
+                fi
+            done
+            if pgrep -x vmtoolsd &>/dev/null; then
+                info "vmtoolsd running (graceful shutdown + guest info for ESXi)"
+            else
+                warn "vmtoolsd not running — rc-service vmware-tools start"
+            fi
+            # chrony keeps time; VMware periodic timesync must stay off or the two fight
+            if command -v vmware-toolbox-cmd &>/dev/null; then
+                local ts
+                ts=$(vmware-toolbox-cmd timesync status 2>/dev/null || true)
+                if [[ "$ts" == "Disabled" ]]; then
+                    info "VMware timesync disabled (chrony owns the clock)"
+                else
+                    warn "VMware timesync is '${ts:-unknown}' — disable it: vmware-toolbox-cmd timesync disable"
+                fi
             fi
             ;;
         precision-7920)

@@ -1,0 +1,91 @@
+# vmware-esxi67 — STATUS
+
+Role: XFCE desktop / RDP workstation running as a VMware ESXi 6.7 guest. It's the fleet's first VM.
+**INSTALLED 2026-12-22, VERIFIED AND HARDENED 2026-12-23.** `tools/verify-install.sh` exits 0
+(0 failures, 1 warning: the harmless PCIe bridge-window dmesg lines). `update-system.sh check`/`verify`
+and `deploy-portage.sh` detect the machine; repo and live portage config agree.
+**Open: the `emerge -e @world` rebuild for finding 1.**
+
+## How it was built (2026-12-22)
+
+- Claude ran unattended inside a **Fedora 45 live session on the VM's own console**, using this
+  repo as the guide. The base was `optiplex-3080` (install flow, kernel script), with the desktop
+  phases from `xps-9510` and VMware guest integration added.
+- part1 (partitioning) and part2 (stage3 + config staging) lived only in the live session's RAM
+  and are lost. `gentoo_install_part3_chroot.sh` and its configs were recovered from `/root` on the
+  VM. The repo copy has the as-built fixes folded in, so it runs straight through:
+  - The first run died at [6.2] because `net-misc/xrdp` / `xorgxrdp` had moved from ::gentoo to
+    **GURU**. It was finished with a one-off resume script. The fix is now step [5.3] in part3.
+  - The init script check looked for `vmtoolsd`, but open-vm-tools 13 ships it as `vmware-tools`. The fix is [8.1].
+- **Lockout**: part3 set random passwords for root and chris, expired them, and wrote them to
+  `/root/FIRST-LOGIN-PASSWORDS.txt`, which can only be read once you're logged in. The console output that
+  printed them was lost with the live session. Recovered 2026-12-23 with GRUB `init=/bin/bash`
+  then `mount -o remount,rw /dev/sda3 /` and `passwd`. A plain `mount -o remount,rw /` fails because fstab's
+  `UUID=` can't be resolved without udev. part3 step [4.6] now installs SSH keys from
+  `$CONFIGS/authorized_keys` so first access doesn't depend on a password.
+- First boot: `first-boot-20261222.log` (all services started, all paravirtual drivers bound).
+
+## Verification (2026-12-23)
+
+| Area | Result |
+|------|--------|
+| Kernel | 6.18.70-gentoo, 6.18 LTS keyword, `/proc/config.gz` == `/usr/src/linux/.config`, untainted |
+| Boot | GRUB EFI + fallback `EFI/Boot/bootx64.efi`, `root=PARTUUID`, fstab UUIDs match `blkid` |
+| Paravirtual drivers | PVSCSI, VMXNET3, vmwgfx, VMCI, balloon: all built-in and bound |
+| Services | dbus, NetworkManager, elogind, LightDM, sshd, chronyd, cronie, metalog, earlyoom, zram-init, acpid, vmware-tools, xrdp, xrdp-sesman: all started, none crashed |
+| Memory | zram 8G zstd swap, THP always, MGLRU on, KSM on (`/etc/local.d/ksm.start`) |
+| Time | chrony stratum 3, VMware timesync disabled (no double correction) |
+| Portage | profile `23.0/desktop`; `shared/` package.use / accept_keywords / license identical to live; world matches repo; **0 pending updates**; GLSA: not affected |
+| Packages | every world atom installed (869 packages); Chrome, Edge, VS Code, gh, node, git, tmux, btop, tesseract, remmina all present |
+| User | chris UID 1000 in wheel/audio/video/usb/input/plugdev; `%wheel` sudo |
+| dmesg | only the harmless PCIe I/O bridge-window lines (filtered), `rdinit=/init` (no initramfs), and perf counters the hypervisor doesn't expose |
+
+## Findings
+
+| # | Severity | Finding | Fix | State |
+|---|----------|---------|-----|-------|
+| 1 | **High** | `make.conf` had `-march=cascadelake`, but the vCPU has no AVX-512 VNNI. GCC may emit VNNI and SIGILL. No crash logged yet. | `-march=skylake-avx512` (what `gcc -march=native` resolves to) | Repo + live `make.conf` fixed 2026-12-23 (new builds are safe). **Open: `emerge -e @world`** for the packages already built |
+| 2 | Medium | xrdp `AllowRootLogin=true`, listening on the whole LAN | `AllowRootLogin=false` in `/etc/xrdp/sesman.ini` | Fixed 2026-12-23 (sesman restarted) |
+| 3 | Medium | GURU `auto-sync = no`, so xrdp (network-facing) never updates on `emerge --sync` | `auto-sync = yes` | Fixed 2026-12-23 (repo + live) |
+| 4 | Medium | `/root/FIRST-LOGIN-PASSWORDS.txt` (stale, plaintext) still on disk | delete | Fixed 2026-12-23 |
+| 5 | Medium | sshd `PermitRootLogin yes` | owner disabling after 2026-12-23 hardening | Owner |
+| 6 | Low | Running kernel: `X86_NATIVE_CPU=y` (tied to this host's CPU), no VMware absolute mouse, no vsock, physical-host thermal/RAPL/KVM, r8169 leftover from the 3080 base | `kernel_config.sh` edited | Repo fixed. Live at the **next kernel update** |
+| 7 | Low | `/etc/conf.d/hostname="localhost"`; the real name comes from `/etc/hostname` | set it to `vmware-esxi67` | Fixed 2026-12-23 |
+| 8 | Low | `/boot/amd-uc.img` (linux-firmware `initramfs` USE) on an Intel guest; `intel-microcode` installed. A guest can't load microcode. | none needed; could drop both | Noted |
+| 9 | Low | earlyoom `--avoid` protects sshd/cronie but not Xorg/xrdp/lightdm on a desktop | consider adding them | Noted |
+| 10 | Info | 29 unread `eselect news` items | read them | Owner |
+| 11 | Info | Fedora ISO still attached as `sr0` | disconnect in ESXi | Owner |
+| 12 | Info | `package.env` is a single file; `deploy-portage.sh` expects the `package.env/` directory layout | `tools/migrate-package-env.sh --apply` | Fixed 2026-12-23 (directives identical; `00-notmpfs` in sync) |
+
+### Kernel changes queued in kernel_config.sh
+
+Checked 2026-12-23 against a copy of the running config using `update-system.sh check`'s sandboxed
+`make olddefconfig`. Net effect at the next build: `MOUSE_PS2_VMMOUSE`, `VSOCKETS`,
+`VMWARE_VMCI_VSOCKETS` on; KVM, DPTF/INT340X, PCH thermal, powerclamp, `AMD_IOMMU`, R8169 off;
+`MITIGATION_VMSCAPE` drops with KVM (it protects a KVM host from its guests). Stack protector, retpoline/rethunk and
+IBT are unchanged. `CPU_SUP_AMD` stays `=y` because it needs `EXPERT`. After the build, confirm with:
+
+```bash
+zcat /proc/config.gz | grep -E 'X86_NATIVE_CPU|MOUSE_PS2_VMMOUSE|VMWARE_VMCI_VSOCKETS|STACKPROTECTOR_STRONG|MITIGATION_RETHUNK'
+```
+
+### Rebuilding after the -march fix (finding 1)
+
+```bash
+# after /etc/portage/make.conf says -march=skylake-avx512
+sudo emerge --ask --emptytree --with-bdeps=y @world   # ~870 packages; hours on 8 vCPU
+sudo tools/verify-install.sh                          # the -march check should now pass
+```
+
+Rebuilding the kernel isn't needed for this: the kernel was built with `X86_NATIVE_CPU`, so
+it already targets `skylake-avx512`.
+
+Backups of every file changed on 2026-12-23 (make.conf, guru.conf, sesman.ini, conf.d/hostname):
+`/var/lib/kernel-update/config-backups/vmware-esxi67-hardening-20261223/`. The package.env
+migration keeps its own backup (`migrate-package-env.sh --revert`).
+
+## Build artifacts
+
+- `harvest/` — `hardware_inventory` and `deep_harvest` logs from the running install, 2026-12-23
+- `first-boot-20261222.log` — first boot (LAN address redacted)
+- `.config` — the running 6.18.70 config (pre-edit `kernel_config.sh` output)

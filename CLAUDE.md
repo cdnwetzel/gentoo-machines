@@ -20,6 +20,7 @@ machines/           Per-machine kernel configs, make.conf, hardware docs
   precision-7960/   Dell Precision 7960 / Xeon W5 (reference only)
   surface-pro-6/    Surface Pro 6 (Kaby Lake-R) - PRODUCTION
   surface-pro-9/    Surface Pro 9 (planned)
+  vmware-esxi67/    VMware ESXi 6.7 guest / 8 vCPU Xeon Gold 6240 - PRODUCTION (first VM)
 tools/              deploy-portage.sh, fleet-pull.sh, migrate-package-env.sh, harvest.sh, deep_harvest.sh, kconfig-lint.sh, kernel-config-template.sh, machine-profile.sh, build-kernel-remote.sh, generate-config.sh, generate-install.sh, test-generate-install.sh, update-system.sh, verify-install.sh
 shared/             Common portage files, XFCE desktop config restore scripts
 patches/            Kernel patches
@@ -42,6 +43,7 @@ INSTALL.md          General-purpose installation guide (any machine)
 | 10 | Beelink MINI S | Celeron N5095A (Jasper Lake) | Intel UHD (Gen11 LP) | Production | Gentoo |
 | 11 | Dell OptiPlex 3090 SFF | i5-10505 (Comet Lake) | Intel UHD 630 + NVIDIA RTX A1000 8GB | Production | Gentoo |
 | 12 | Dell Precision 7920 | 2x Xeon Gold 6152 44C/88T (Skylake-SP) | 2x NVIDIA RTX A4500 (moving from T5810) | Pre-harvest (configs staged) | T5810's Gentoo SSD, pending move |
+| 13 | VMware ESXi 6.7 guest (vmware-esxi67) | 8 vCPU Xeon Gold 6240 (guest sees Skylake-SP features) | VMware SVGA II (vmwgfx) | Production (first VM) | Gentoo |
 
 NVIDIA machines will use **proprietary nvidia-drivers**. Surface Pro 6 runs stock gentoo-sources; Surface Pro 9 will need **linux-surface** kernel patches.
 
@@ -147,7 +149,7 @@ tools/update-system.sh --machine xps-9510 check   # override auto-detection
 
 The `full` workflow (default) prompts Y/n/skip before each phase and saves progress to `/var/lib/kernel-update/full-progress`. After install it detects the reboot boundary and exits; re-running `full` resumes with verify + clean. Individual subcommands work standalone for manual use.
 
-Config strategy: kernel_config.sh is always applied (idempotent) on every build. Same-series: copy .config + kernel_config.sh + olddefconfig. Cross-series: defconfig + kernel_config.sh + olddefconfig. Machine registry covers xps-9510, mbp-2015, surface-pro-6, nuc11, precision-t5810.
+Config strategy: kernel_config.sh is always applied (idempotent) on every build. Same-series: copy .config + kernel_config.sh + olddefconfig. Cross-series: defconfig + kernel_config.sh + olddefconfig. Machine registry covers every directory with a Gentoo install: xps-9510, mbp-2015, surface-pro-6, nuc11, precision-t5810, precision-7920, asrock-b550, beelink-minis, optiplex-3090, optiplex-3080, vmware-esxi67.
 
 ### build-kernel-remote.sh
 Cross-compile and deploy kernels over SSH (auto-detects KVER from target):
@@ -253,7 +255,7 @@ Post-reboot deep verification — auto-detects machine from DMI:
 sudo tools/verify-install.sh
 ```
 
-8 verification sections: kernel/boot, GPU (i915/nvidia-smi/nouveau clash), networking (WiFi driver + firmware + NM state), audio (ALSA + PipeWire), storage (zram + swap), services (machine-conditional), user/permissions, and machine-specific checks (SP6 SAM/battery, MBP applesmc/sensors, XPS PRIME/TLP, T5810 ECC errors). Exit code = failure count.
+8 verification sections: kernel/boot, GPU (i915/nvidia-smi/nouveau clash), networking (WiFi driver + firmware + NM state), audio (ALSA + PipeWire), storage (zram + swap), services (machine-conditional), user/permissions, and machine-specific checks (SP6 SAM/battery, MBP applesmc/sensors, XPS PRIME/TLP, T5810 ECC errors, VMware guest drivers/vmtoolsd/timesync/xrdp hardening). Section 1 also warns, on every machine, when the `make.conf` `-march` enables an ISA extension the running CPU lacks (shared/INSTALL_GOTCHAS.md #39). Exit code = failure count.
 
 ## Kernel Build Commands
 
@@ -306,7 +308,7 @@ Shared files in `shared/` apply to all machines:
 | `patches/README.md` | Patch descriptions and upstream status |
 | `patches/ipu-bridge-fix-double-brace.patch` | Fix double-brace build failure in ipu-bridge (gentoo-sources 6.12.58) |
 | `patches/intel_idle-add-tiger-lake.patch` | Add Tiger Lake to intel_idle for proper C-state management |
-| `shared/INSTALL_GOTCHAS.md` | Universal install known issues — 39 entries numbered to #38 (20a is a sub-entry) |
+| `shared/INSTALL_GOTCHAS.md` | Universal install known issues — 41 entries numbered to #40 (20a is a sub-entry) |
 | `shared/machine-checklist.md` | Universal onboarding checklist for new machines |
 | `shared/fleet-sweep-checklist.md` | One-off 2026-08-28 sweep: bring every machine's `/etc/portage` back in step with the repo, ordered lowest-risk first |
 | `backlog.md` | Prioritized open items tracker |
@@ -641,6 +643,45 @@ cd /usr/src/linux && make olddefconfig && make -j$(nproc)
 | `machines/optiplex-3090/gentoo_install_part1.sh` | Partition 256GB NVMe (TARGET=/dev/nvme0n1, requires AHCI in BIOS) |
 | `machines/optiplex-3090/gentoo_install_part2.sh` | Stage3 + config staging + chroot prep |
 | `machines/optiplex-3090/gentoo_install_part3_chroot.sh` | 13-phase one-shot chroot install (NVIDIA, no WiFi) |
+
+### VMware ESXi 6.7 Guest — vmware-esxi67 (Production, first VM)
+
+- **Kernel**: Linux 6.18.70-gentoo (verified 2026-12-23)
+- **Platform**: VMware ESXi 6.7, DMI `VMware7,1`, 440BX/PIIX4 virtual chipset, UEFI (Secure Boot off)
+- **CPU**: 8 vCPU (8 sockets × 1 core) on a Xeon Gold 6240 host. The guest sees **Skylake-SP features: AVX-512 without VNNI**, and no VMX
+- **Compiler flags**: `-march=skylake-avx512 -O2 -pipe`. The first build used `cascadelake`, which turns on VNNI the vCPU lacks; the live box needs `emerge -e @world` (STATUS.md finding 1)
+- **Key drivers (all built in, no initramfs)**: vmw_pvscsi (root disk), vmxnet3 (`ens192`), vmwgfx, vmw_vmci, vmw_balloon, ata_piix (virtual CD-ROM)
+- **RAM / storage**: 32GB, 256GB PVSCSI disk (sda1 EFI / sda2 /boot / sda3 /), 8GB zram zstd, 8GB portage tmpfs
+- **Guest integration**: open-vm-tools 13.1.0 (`-vgauth -resolutionkms`, service `vmware-tools`). Chrony owns time and VMware timesync is disabled
+- **Remote access**: sshd + **xrdp/xorgxrdp from the GURU overlay** (dropped from ::gentoo) into XFCE; LightDM on the console
+- **Hostname match**: tools detect it by hostname. DMI `VMware7,1` is shared by every VMware VM
+- **Built**: unattended by Claude from a Fedora 45 live console. part1/part2 are lost; part3 was recovered with fixes folded in. Lockout and recovery are in STATUS.md
+- **Hardware ref**: `machines/vmware-esxi67/HARDWARE.md`; findings and open items in `STATUS.md`
+
+### vmware-esxi67 Machine-Specific Files
+
+| File | Purpose |
+|------|---------|
+| `machines/vmware-esxi67/.config` | Running 6.18.70 kernel config (as built 2026-12-22) |
+| `machines/vmware-esxi67/kernel_config.sh` | Programmatic kernel config (VMware paravirtual drivers built-in; edits queued for the next build) |
+| `machines/vmware-esxi67/make.conf` | Portage: `-march=skylake-avx512`, VIDEO_CARDS="vmware", 8GB tmpfs |
+| `machines/vmware-esxi67/package.use` | installkernel+grub, NM -wifi -wext, open-vm-tools -vgauth -resolutionkms |
+| `machines/vmware-esxi67/package.accept_keywords` | gentoo-sources 6.18 LTS, xrdp/xorgxrdp, open-vm-tools 13.1.0 |
+| `machines/vmware-esxi67/package.env` | Large package disk fallback |
+| `machines/vmware-esxi67/portage_env_notmpfs.conf` | Disk PORTAGE_TMPDIR for large builds |
+| `machines/vmware-esxi67/guru.conf` | `/etc/portage/repos.conf/guru.conf` (auto-sync on, for xrdp updates) |
+| `machines/vmware-esxi67/world` | Package set: shared/world minus WiFi/BT/NVIDIA/laptop, plus open-vm-tools, xrdp, chrony, earlyoom |
+| `machines/vmware-esxi67/fstab` | PVSCSI disk layout + 8G portage tmpfs |
+| `machines/vmware-esxi67/grub` | GRUB defaults (no GPU params) |
+| `machines/vmware-esxi67/zram-init.conf` | 8GB zstd compressed swap |
+| `machines/vmware-esxi67/sysctl-performance.conf` | VM/network tuning for 32GB + VMXNET3 |
+| `machines/vmware-esxi67/earlyoom.conf` | earlyoom thresholds and protected processes |
+| `machines/vmware-esxi67/gentoo_install_part3_chroot.sh` | One-shot chroot install, with the GURU, init-name and SSH-key fixes folded in |
+| `machines/vmware-esxi67/first-boot-20261222.log` | First boot evidence (LAN address redacted) |
+| `machines/vmware-esxi67/harvest/` | harvest.sh + deep_harvest.sh from the running install (2026-12-23) |
+| `machines/vmware-esxi67/HARDWARE.md` | Virtual hardware reference |
+| `machines/vmware-esxi67/STATUS.md` | Verification results, findings table, rebuild steps |
+| `machines/vmware-esxi67/INSTALL_GOTCHAS.md` | 8 VMware-guest lessons |
 
 ## Future Machine Notes
 
