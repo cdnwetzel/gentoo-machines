@@ -649,7 +649,7 @@ cd /usr/src/linux && make olddefconfig && make -j$(nproc)
 - **Kernel**: Linux 6.18.70-gentoo (verified 2026-12-23)
 - **Platform**: VMware ESXi 6.7, DMI `VMware7,1`, 440BX/PIIX4 virtual chipset, UEFI (Secure Boot off)
 - **CPU**: 8 vCPU (8 sockets × 1 core) on a Xeon Gold 6240 host. The guest sees **Skylake-SP features: AVX-512 without VNNI**, and no VMX
-- **Compiler flags**: `-march=skylake-avx512 -O2 -pipe`. The first build used `cascadelake`, which turns on VNNI the vCPU lacks; the live box needs `emerge -e @world` (STATUS.md finding 1)
+- **Compiler flags**: `-march=skylake-avx512 -O2 -pipe`. The first build used `cascadelake`, which turns on VNNI the vCPU lacks. All 840 packages were rebuilt with `skylake-avx512` on 2026-12-23 (STATUS.md finding 1)
 - **Key drivers (all built in, no initramfs)**: vmw_pvscsi (root disk), vmxnet3 (`ens192`), vmwgfx, vmw_vmci, vmw_balloon, ata_piix (virtual CD-ROM)
 - **RAM / storage**: 32GB, 256GB PVSCSI disk (sda1 EFI / sda2 /boot / sda3 /), 8GB zram zstd, 8GB portage tmpfs
 - **Guest integration**: open-vm-tools 13.1.0 (`-vgauth -resolutionkms`, service `vmware-tools`). Chrony owns time and VMware timesync is disabled

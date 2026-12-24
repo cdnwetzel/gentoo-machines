@@ -4,7 +4,8 @@ Role: XFCE desktop / RDP workstation running as a VMware ESXi 6.7 guest. It's th
 **INSTALLED 2026-12-22, VERIFIED AND HARDENED 2026-12-23.** `tools/verify-install.sh` exits 0
 (0 failures, 1 warning: the harmless PCIe bridge-window dmesg lines). `update-system.sh check`/`verify`
 and `deploy-portage.sh` detect the machine; repo and live portage config agree.
-**Open: the `emerge -e @world` rebuild for finding 1.**
+**Rebuilt 2026-12-23 with `-march=skylake-avx512`**: 840/840 packages, 0 failures (finding 1 closed).
+**Open: 10 stock `._cfg0000_*` files from the rebuild must be discarded, not merged (finding 14).**
 
 ## How it was built (2026-12-22)
 
@@ -44,7 +45,7 @@ and `deploy-portage.sh` detect the machine; repo and live portage config agree.
 
 | # | Severity | Finding | Fix | State |
 |---|----------|---------|-----|-------|
-| 1 | **High** | `make.conf` had `-march=cascadelake`, but the vCPU has no AVX-512 VNNI. GCC may emit VNNI and SIGILL. No crash logged yet. | `-march=skylake-avx512` (what `gcc -march=native` resolves to) | Repo + live `make.conf` fixed 2026-12-23 (new builds are safe). **Open: `emerge -e @world`** for the packages already built |
+| 1 | **High** | `make.conf` had `-march=cascadelake`, but the vCPU has no AVX-512 VNNI. GCC may emit VNNI and SIGILL. No crash logged yet. | `-march=skylake-avx512` (what `gcc -march=native` resolves to) | Fixed 2026-12-23: repo + live `make.conf`, then `emerge --emptytree --with-bdeps=y --keep-going @world` 10:40–19:10 EST, 840/840 built, 0 failed, `@preserved-rebuild` empty. Afterwards: `update-system.sh verify` clean, no invalid-opcode traps, and the `-march` enables nothing `-march=native` lacks |
 | 2 | Medium | xrdp `AllowRootLogin=true`, listening on the whole LAN | `AllowRootLogin=false` in `/etc/xrdp/sesman.ini` | Fixed 2026-12-23 (sesman restarted) |
 | 3 | Medium | GURU `auto-sync = no`, so xrdp (network-facing) never updates on `emerge --sync` | `auto-sync = yes` | Fixed 2026-12-23 (repo + live) |
 | 4 | Medium | `/root/FIRST-LOGIN-PASSWORDS.txt` (stale, plaintext) still on disk | delete | Fixed 2026-12-23 |
@@ -57,6 +58,7 @@ and `deploy-portage.sh` detect the machine; repo and live portage config agree.
 | 11 | Info | Fedora ISO still attached as `sr0` | disconnect in ESXi | Owner |
 | 12 | Info | `package.env` is a single file; `deploy-portage.sh` expects the `package.env/` directory layout | `tools/migrate-package-env.sh --apply` | Fixed 2026-12-23 (directives identical; `00-notmpfs` in sync) |
 | 13 | High | RDP logs in, shows "Configuring remote session", then closes. `startwm.sh` → `xinitrc` → `chooser.sh` picks the session from `XSESSION`, which was unset; `~/.xsession` is never read. The fallback (twm + xterm) isn't installed, so the session exits about a second after login | `XSESSION="Xfce4"` in `/etc/env.d/90xsession` + `env-update`; part3 [11.4b] and `verify-install.sh` now cover it | Fixed 2026-12-23 |
+| 14 | **High** | The rebuild reinstalled every package, so portage left 10 `._cfg0000_*` files: `hosts`, `locale.gen`, `lightdm/lightdm.conf`, `xrdp/sesman.ini`, `pam.d/system-auth`, `ssh/sshd_config`, `conf.d/zram-init`, `conf.d/display-manager`, `default/grub`, `default/earlyoom`. Each one is the package's stock default. Merging would set `AllowRootLogin=true`, drop the faillock deny/unlock settings, switch the display manager to `xdm` (no GUI), remove the hostname from `hosts`, and reset zram, GRUB and earlyoom | **Discard all 10, merge none**: `sudo find /etc -name '._cfg0000_*' -print -delete`. Don't let `dispatch-conf`, `etc-update` or `update-system.sh config-update` take them | Owner (needs root) |
 
 ### Kernel changes queued in kernel_config.sh
 
@@ -72,10 +74,14 @@ zcat /proc/config.gz | grep -E 'X86_NATIVE_CPU|MOUSE_PS2_VMMOUSE|VMWARE_VMCI_VSO
 
 ### Rebuilding after the -march fix (finding 1)
 
+Done 2026-12-23: 840 packages in 8.5 hours on 8 vCPU, run detached in tmux so it survived SSH
+disconnects. For the next VM that needs it:
+
 ```bash
-# after /etc/portage/make.conf says -march=skylake-avx512
-sudo emerge --ask --emptytree --with-bdeps=y @world   # ~870 packages; hours on 8 vCPU
-sudo tools/verify-install.sh                          # the -march check should now pass
+# after /etc/portage/make.conf says the right -march
+sudo emerge --emptytree --with-bdeps=y --keep-going @world && sudo emerge @preserved-rebuild
+sudo find /etc -name '._cfg0000_*'     # a same-version reinstall drops stock defaults: discard, don't merge
+sudo tools/verify-install.sh           # the -march check should pass
 ```
 
 Rebuilding the kernel isn't needed for this: the kernel was built with `X86_NATIVE_CPU`, so

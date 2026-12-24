@@ -6,7 +6,8 @@
 
 ## High Priority — vmware-esxi67 (first VM)
 
-- [ ] **Rebuild vmware-esxi67 with `-march=skylake-avx512`**: built 2026-12-22 with `cascadelake`, which turns on AVX-512 VNNI the vCPU doesn't have (SIGILL risk). Live `make.conf` already fixed 2026-12-23. **In progress**: `emerge --emptytree --keep-going @world` (840 packages) + `@preserved-rebuild` started 2026-12-23 10:40 EST in root tmux session `rebuild` (`/root/rebuild-skylake-avx512.sh`); 557/840 and 0 failures at 15:15, est. done late 2026-12-23. Log `/var/log/emerge-rebuild-skylake-avx512.log` (world-readable), done when it ends in `=== DONE rc=N`. Then: check `Failed to emerge`, run `verify-install.sh` (root) or `update-system.sh verify` (chris), close STATUS.md finding 1. Details and the remaining open items: `machines/vmware-esxi67/STATUS.md` [live]
+- [x] ~~**Rebuild vmware-esxi67 with `-march=skylake-avx512`**~~: done 2026-12-23 10:40–19:10 EST, 840/840 built, 0 failed, `update-system.sh verify` clean, no invalid-opcode traps [live ✓]
+- [ ] **vmware-esxi67: discard the 10 stock `._cfg0000_*` files the rebuild left in `/etc`.** Merging them would undo the hardening and the GUI. Run `sudo find /etc -name '._cfg0000_*' -print -delete`, then `sudo tools/verify-install.sh` (it should now report 0 failures, including the new xrdp XSESSION check). STATUS.md finding 14 [live]
 - [ ] Next vmware-esxi67 kernel update: confirm the queued `kernel_config.sh` changes landed (VMware absolute mouse, vsock, `X86_NATIVE_CPU` off) [live]
 
 ## Medium Priority — Hardware Tasks (require physical access)
