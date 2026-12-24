@@ -39,7 +39,7 @@ Before starting, confirm your target machine has a config ready:
 | Beelink MINI S | `machines/beelink-minis/` | Production |
 | Dell XPS 13 9315 | `machines/xps-9315/` | Config maintained |
 | MacBook Pro 12,1 (2015) | `machines/mbp-2015/` | Retired (config maintained) |
-| Intel NUC11TNBi5 | `machines/nuc11/` | Ready to build |
+| Intel NUC11TNHi5 (board NUC11TNBi5) | `machines/nuc11/` | Ready to build |
 | Dell Precision 7960 | `machines/precision-7960/` | Reference only (RHEL) |
 | Surface Pro 9 | `machines/surface-pro-9/` | Planned |
 

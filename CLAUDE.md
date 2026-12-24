@@ -11,12 +11,12 @@ Multi-machine Gentoo Linux kernel configuration framework. Each machine director
 ```
 machines/           Per-machine kernel configs, make.conf, hardware docs
   xps-9315/         Dell XPS 13 9315 (Alder Lake) - PRODUCTION (config maintained)
-  nuc11/            Intel NUC11TNBi5 (Tiger Lake) - READY TO BUILD
-  xps-9510/         Dell XPS 15 9510 (Tiger Lake-H) - PRODUCTION
+  nuc11/            Intel NUC11TNHi5, board NUC11TNBi5 (Tiger Lake) - READY TO BUILD
+  xps-9510/         Dell XPS 15 9510 (Tiger Lake-H) - CONFIG MAINTAINED (runs SlipperyWeasel 45 since 2026-12)
   mbp-2015/         MacBook Pro 12,1 Early 2015 (Broadwell) - RETIRED (macOS 12, kids' machine)
   asrock-b550/      ASRock B550 / Ryzen 9 5950X - PRODUCTION
   precision-t5810/  Dell Precision T5810 / Xeon E5 - PRODUCTION
-  precision-7920/   Dell Precision 7920 / 2x Xeon Gold 6152 - PRE-HARVEST (T5810 successor)
+  precision-7920/   Dell Precision 7920 / 2x Xeon Gold 6152 - RETURNED (hardware failure, 2026-12); staging kept
   precision-7960/   Dell Precision 7960 / Xeon W5 (reference only)
   surface-pro-6/    Surface Pro 6 (Kaby Lake-R) - PRODUCTION
   surface-pro-9/    Surface Pro 9 (planned)
@@ -32,8 +32,8 @@ INSTALL.md          General-purpose installation guide (any machine)
 | # | Machine | CPU | GPU | Kernel Status | Current OS |
 |---|---------|-----|-----|---------------|------------|
 | 1 | Dell XPS 13 9315 | i5-1230U (Alder Lake) | Intel Iris Xe | Production (config maintained) | Dual-boot Win 11 + Arch |
-| 2 | Intel NUC11TNBi5 | i5-1135G7 (Tiger Lake) | Intel Iris Xe | Ready to build | Ubuntu |
-| 3 | Dell XPS 15 9510 | i7-11800H (Tiger Lake-H) | Intel UHD + NVIDIA RTX 3050 Ti | Production | Gentoo |
+| 2 | Intel NUC11TNHi5 (board NUC11TNBi5) | i5-1135G7 (Tiger Lake) | Intel Iris Xe | Ready to build | Ubuntu |
+| 3 | Dell XPS 15 9510 | i7-11800H (Tiger Lake-H) | Intel UHD + NVIDIA RTX 3050 Ti | Config maintained | SlipperyWeasel 45 (Fedora spin) |
 | 4 | MacBook Pro 12,1 (2015) | i7-5557U (Broadwell) | Intel Iris 6100 | Retired | macOS 12 (kids' machine) |
 | 5 | ASRock B550 | Ryzen 9 5950X | NVIDIA RTX 5060 Ti OC 16GB (Blackwell) | Production | Gentoo |
 | 6 | Dell Precision T5810 | Xeon E5-2699v4 | 2x NVIDIA RTX A4500 (Ampere, 20GB ECC each, NVLink) | Production | Gentoo |
@@ -42,7 +42,7 @@ INSTALL.md          General-purpose installation guide (any machine)
 | 9 | Surface Pro 9 | 12th Gen Intel | Intel Iris Xe | Planned | Windows 11 Pro |
 | 10 | Beelink MINI S | Celeron N5095A (Jasper Lake) | Intel UHD (Gen11 LP) | Production | Gentoo |
 | 11 | Dell OptiPlex 3090 SFF | i5-10505 (Comet Lake) | Intel UHD 630 + NVIDIA RTX A1000 8GB | Production | Gentoo |
-| 12 | Dell Precision 7920 | 2x Xeon Gold 6152 44C/88T (Skylake-SP) | 2x NVIDIA RTX A4500 (moving from T5810) | Pre-harvest (configs staged) | T5810's Gentoo SSD, pending move |
+| 12 | Dell Precision 7920 | 2x Xeon Gold 6152 44C/88T (Skylake-SP) | 2x NVIDIA RTX A4500 (moving from T5810) | Returned (hardware failure); configs kept as staging | — (SSD and GPUs back in the T5810) |
 | 13 | VMware ESXi 6.7 guest (vmware-esxi67) | 8 vCPU Xeon Gold 6240 (guest sees Skylake-SP features) | VMware SVGA II (vmwgfx) | Production (first VM) | Gentoo |
 
 NVIDIA machines will use **proprietary nvidia-drivers**. Surface Pro 6 runs stock gentoo-sources; Surface Pro 9 will need **linux-surface** kernel patches.

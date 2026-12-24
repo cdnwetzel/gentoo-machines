@@ -6,7 +6,7 @@ Multi-machine Gentoo Linux kernel configurations, portage settings, and automate
 
 | Machine | CPU | GPU | Status | Current OS |
 |---------|-----|-----|--------|------------|
-| [Dell XPS 15 9510](machines/xps-9510/) | i7-11800H (Tiger Lake-H) | Intel UHD + NVIDIA RTX 3050 Ti | **Production** | Gentoo |
+| [Dell XPS 15 9510](machines/xps-9510/) | i7-11800H (Tiger Lake-H) | Intel UHD + NVIDIA RTX 3050 Ti | Config maintained | SlipperyWeasel 45 (Fedora spin) |
 | [ASRock B550](machines/asrock-b550/) | Ryzen 9 5950X (Zen 3, 16C/32T) | NVIDIA RTX 5060 Ti OC 16GB (GB206 Blackwell) | **Production** | Gentoo |
 | [Dell Precision T5810](machines/precision-t5810/) | Xeon E5-2699v4 (22C/44T) | 2x NVIDIA RTX A4500 (Ampere, 20GB ECC, NVLink) | **Production** | Gentoo |
 | [Surface Pro 6](machines/surface-pro-6/) | i5-8250U (Kaby Lake-R) | Intel UHD 620 | **Production** | Gentoo |
@@ -15,7 +15,7 @@ Multi-machine Gentoo Linux kernel configurations, portage settings, and automate
 | [Dell OptiPlex 3080 SFF](machines/optiplex-3080/) | i3-10105 (Comet Lake, 4C/8T), 16GB | Intel UHD 630 | **Production** (headless automation) | Gentoo |
 | [Dell XPS 13 9315](machines/xps-9315/) | i5-1230U (Alder Lake) | Intel Iris Xe | **Production** | Dual-boot Win 11 + Gentoo |
 | [MacBook Pro 12,1 (2015)](machines/mbp-2015/) | i7-5557U (Broadwell) | Intel Iris 6100 | Retired (config maintained) | macOS 12 (kids' machine) |
-| [Intel NUC11TNBi5](machines/nuc11/) | i5-1135G7 (Tiger Lake) | Intel Iris Xe | Ready to build | Ubuntu |
+| [Intel NUC11TNHi5 (board NUC11TNBi5)](machines/nuc11/) | i5-1135G7 (Tiger Lake) | Intel Iris Xe | Ready to build | Ubuntu |
 | [Surface Pro 9](machines/surface-pro-9/) | i5-1235U (Alder Lake) | Intel Iris Xe | **Production** | Fedora 45 (linux-surface kernel) |
 | [Dell Precision 7960](machines/precision-7960/) | Xeon W5-3433 (Sapphire Rapids) | RTX 5080 16GB + RTX 5060 Ti OC 16GB (Blackwell) | Reference only | RHEL 10.1 |
 | [VMware ESXi 6.7 guest](machines/vmware-esxi67/) | 8 vCPU Xeon Gold 6240 (Skylake-SP features to the guest) | VMware SVGA II (vmwgfx) | **Production** (first VM) | Gentoo |
@@ -27,7 +27,7 @@ NVIDIA machines use **proprietary nvidia-drivers** (`kernel-open` on Turing+). T
 ```
 gentoo-machines/
 ├── machines/
-│   ├── xps-9510/          # Dell XPS 15 9510 (Tiger Lake-H + NVIDIA) - PRODUCTION
+│   ├── xps-9510/          # Dell XPS 15 9510 (Tiger Lake-H + NVIDIA) - Config maintained (runs SlipperyWeasel 45)
 │   │   ├── .config        # Kernel config (hybrid GPU, USB-C hub, perf tuning)
 │   │   ├── make.conf      # Portage build settings (-march=tigerlake)
 │   │   ├── kernel_config.sh  # 26-phase programmatic kernel config
@@ -41,7 +41,7 @@ gentoo-machines/
 │   ├── beelink-minis/     # Beelink MINI S (Jasper Lake mini-PC, always-on) - PRODUCTION
 │   ├── mbp-2015/          # MacBook Pro 12,1 (Broadwell + Apple SMC + brcmfmac) - Retired
 │   ├── xps-9315/          # Dell XPS 13 9315 (Alder Lake) - Config maintained
-│   ├── nuc11/             # Intel NUC11TNBi5 (Tiger Lake) - Ready to build
+│   ├── nuc11/             # Intel NUC11TNHi5, board NUC11TNBi5 (Tiger Lake) - Ready to build
 │   ├── precision-7960/    # Dell Precision 7960 / Xeon W5 (Sapphire Rapids) - Reference only
 │   ├── surface-pro-9/     # Surface Pro 9 (Alder Lake, linux-surface) - PRODUCTION on Fedora 45
 │   └── vmware-esxi67/     # VMware ESXi 6.7 guest (PVSCSI/VMXNET3/vmwgfx, xrdp) - PRODUCTION

@@ -1,5 +1,9 @@
 # Dell Precision 7920 Tower — Hardware Reference
 
+> **2026-12-24: the 7920 had a hardware failure and was returned.** The root disk and A4500s
+> are back in the Precision T5810 (`machines/precision-t5810/`). Kept as staging in case a
+> replacement arrives.
+
 **Status: PRE-HARVEST.** Created 2026-12-16 while the machine was out for warranty
 repair or replacement (memory slot failure). Nothing here comes from `tools/harvest.sh`.
 The configs in this directory are the T5810's, changed only where the move to this
