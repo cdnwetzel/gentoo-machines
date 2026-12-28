@@ -146,4 +146,5 @@ No host firewall, which is the same as the rest of the fleet apart from the XPS 
 - **Toolchain**: GCC 16.2.1, glibc 2.43, binutils 2.47, Python 3.13 + 3.14
 - **Desktop**: XFCE 4.20 + LightDM; Google Chrome and Microsoft Edge (prebuilt); VS Code, Geany
 - **Repos**: `gentoo` (rsync) + `guru` (git, xrdp only)
-- **Packages**: 869 installed; world matches `world` in this directory
+- **Packages**: 957 installed after the 2026-12-28 workload additions; world matches `world` in this directory
+- **Workload stack (2026-12-28)**: WebKitGTK 4.1 (Tauri 2), Rust 1.99 (`rust-bin`), PowerShell 7.6, cifs-utils, MSSQL ODBC Driver 18 in `/opt/microsoft`, unixODBC, Tesseract 5.5 + poppler + Ghostscript + ocrmypdf 17.1 (venv in `/opt`); see STATUS.md Workloads

@@ -62,3 +62,23 @@ a second after login: the client shows "Configuring remote session" and then dis
 echo 'XSESSION="Xfce4"' > /etc/env.d/90xsession && env-update
 ```
 LightDM is unaffected because it reads `.desktop` session files instead.
+
+## 10. Microsoft ODBC Driver 18 for SQL Server on Gentoo
+There's no ebuild. Take Microsoft's RHEL 9 package and unpack it; it runs as is on Gentoo:
+```
+B=https://packages.microsoft.com/rhel/9/prod
+curl -fsSLO $B/Packages/m/msodbcsql18-<ver>.x86_64.rpm     # check its sha256 against $B/repodata primary.xml
+bsdtar -xf msodbcsql18-*.rpm && cp -a opt/microsoft/msodbcsql18 /opt/microsoft/
+odbcinst -i -d -f /opt/microsoft/msodbcsql18/etc/odbcinst.ini
+```
+`ldd` on its `.so` shows `libkrb5.so.3` / `libgssapi_krb5.so.2` missing until `app-crypt/mit-krb5` is
+installed, even when you never use Kerberos. A test that proves it loads without touching a real server:
+connect to `SERVER=127.0.0.1,1`; a `[Microsoft][ODBC Driver 18 for SQL Server]Login timeout expired`
+error means the driver loaded (a missing one says `Can't open lib`).
+
+## 11. cifs-utils pulls in all of samba
+`net-fs/cifs-utils` defaults to `acl ads`, which need `net-fs/samba` (dozens of packages). A mount with
+a credentials file needs neither: `net-fs/cifs-utils -acl -ads -creds`. Under OpenRC, drop systemd's
+`x-systemd.automount` from fstab lines copied off a systemd server; `_netdev` entries are mounted by
+`netmount`, and `noauto` keeps boot from stalling on a share whose credentials aren't there yet.
+

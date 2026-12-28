@@ -15,3 +15,7 @@ app-emulation/open-vm-tools -resolutionkms
 # still calls it (13.0.10-r1 and 13.1.0 both FTBFS). -vgauth only drops
 # vSphere SSO guest auth — time sync/shutdown/clipboard unaffected.
 app-emulation/open-vm-tools -vgauth
+
+# CIFS mounts of the office shares for the court-document workloads. The AD/ACL helpers
+# pull in all of net-fs/samba; a plain credentials-file mount needs neither (2026-12-28).
+net-fs/cifs-utils -acl -ads -creds

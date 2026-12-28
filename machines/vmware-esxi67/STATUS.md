@@ -6,6 +6,7 @@ Role: XFCE desktop / RDP workstation running as a VMware ESXi 6.7 guest. It's th
 and `deploy-portage.sh` detect the machine; repo and live portage config agree.
 **Rebuilt 2026-12-23 with `-march=skylake-avx512`**: 840/840 packages, 0 failures (finding 1 closed).
 **Verified again 2026-12-28 after cleanup: `verify-install.sh` 0 failures, 1 warning (harmless PCIe bridge-window dmesg lines).** Open: disable root SSH (finding 5).
+**Workloads added 2026-12-28** (see Workloads): WebKitGTK 4.1, PowerShell 7, CIFS, ODBC Driver 18, OCR tools.
 
 ## How it was built (2026-12-22)
 
@@ -90,6 +91,31 @@ it already targets `skylake-avx512`.
 Backups of every file changed on 2026-12-23 (make.conf, guru.conf, sesman.ini, conf.d/hostname):
 `/var/lib/kernel-update/config-backups/vmware-esxi67-hardening-20261223/`. The package.env
 migration keeps its own backup (`migrate-package-env.sh --revert`).
+
+## Workloads (2026-12-28)
+
+The VM is a second host for two private court-document automation projects: an attended Tauri 2
+desktop app (Rust, WebKitGTK) that checks and files downloaded PDFs, and hourly Python jobs that
+read mail, look up a SQL Server database and OCR PDFs into share folders. Copies of their code
+(byte-identical to the originals' HEADs, with a Gentoo port commit on top), the environment file,
+setup and check scripts, and the go-live steps live on the VM under `~/ai/`, not in this public
+repo. Production for the hourly jobs stays on its existing server: this VM doesn't run their cron.
+
+What the VM gained (all in `world` / `package.use` here unless noted):
+
+| Need | Provided by |
+|---|---|
+| Tauri 2 window | `net-libs/webkit-gtk:4.1` (88 packages with deps, ~2 h on 8 vCPU) |
+| PowerShell 7 | `app-shells/pwsh-bin` |
+| OCR | tesseract + poppler + ghostscript (already present); `pngquant`, `unpaper`, `jbig2enc` for ocrmypdf |
+| CIFS share mounts | `net-fs/cifs-utils -acl -ads -creds` (the defaults pull in all of samba); three `noauto` lines in `/etc/fstab`, mounted once the owner adds a credentials file |
+| ODBC Driver 18 for SQL Server | not packaged: Microsoft's RHEL 9 RPM unpacked to `/opt/microsoft/msodbcsql18`, sha256 checked against the repo metadata, registered with unixODBC; `app-crypt/mit-krb5` for its GSSAPI libs (INSTALL_GOTCHAS #10) |
+| Python libraries | a venv in `/opt` on Python 3.13, versions pinned to the production server (not in `world`) |
+
+Checked: every Python suite passes (271 + 27 tests), the Rust app builds offline from vendored
+crates and its tests pass (49/49 with OCR hidden; with OCR present three upstream fixtures assume
+OCR is absent, see the VM's README), ocrmypdf OCRs a synthetic scan, the ODBC driver loads, and the
+window draws in an RDP session with WebKitGTK's defaults.
 
 ## Build artifacts
 

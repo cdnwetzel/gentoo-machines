@@ -655,6 +655,7 @@ cd /usr/src/linux && make olddefconfig && make -j$(nproc)
 - **Guest integration**: open-vm-tools 13.1.0 (`-vgauth -resolutionkms`, service `vmware-tools`). Chrony owns time and VMware timesync is disabled
 - **Remote access**: sshd + **xrdp/xorgxrdp from the GURU overlay** (dropped from ::gentoo) into XFCE; LightDM on the console
 - **Hostname match**: tools detect it by hostname. DMI `VMware7,1` is shared by every VMware VM
+- **Workloads (2026-12-28)**: second host for two private court-document projects (a Tauri 2 desktop app + hourly Python OCR/mail jobs, whose production stays on their server). Adds WebKitGTK 4.1, PowerShell 7, cifs-utils (no samba), MSSQL ODBC Driver 18 unpacked from Microsoft's RHEL 9 RPM, and OCR tools. The code copies and go-live steps live on the VM, not in this repo (STATUS.md Workloads)
 - **Built**: unattended by Claude from a Fedora 45 live console. part1/part2 are lost; part3 was recovered with fixes folded in. Lockout and recovery are in STATUS.md
 - **Hardware ref**: `machines/vmware-esxi67/HARDWARE.md`; findings and open items in `STATUS.md`
 
@@ -665,12 +666,12 @@ cd /usr/src/linux && make olddefconfig && make -j$(nproc)
 | `machines/vmware-esxi67/.config` | Running 6.18.70 kernel config (as built 2026-12-22) |
 | `machines/vmware-esxi67/kernel_config.sh` | Programmatic kernel config (VMware paravirtual drivers built-in; edits queued for the next build) |
 | `machines/vmware-esxi67/make.conf` | Portage: `-march=skylake-avx512`, VIDEO_CARDS="vmware", 8GB tmpfs |
-| `machines/vmware-esxi67/package.use` | installkernel+grub, NM -wifi -wext, open-vm-tools -vgauth -resolutionkms |
+| `machines/vmware-esxi67/package.use` | installkernel+grub, NM -wifi -wext, open-vm-tools -vgauth -resolutionkms, cifs-utils -acl -ads -creds |
 | `machines/vmware-esxi67/package.accept_keywords` | gentoo-sources 6.18 LTS, xrdp/xorgxrdp, open-vm-tools 13.1.0 |
 | `machines/vmware-esxi67/package.env` | Large package disk fallback |
 | `machines/vmware-esxi67/portage_env_notmpfs.conf` | Disk PORTAGE_TMPDIR for large builds |
 | `machines/vmware-esxi67/guru.conf` | `/etc/portage/repos.conf/guru.conf` (auto-sync on, for xrdp updates) |
-| `machines/vmware-esxi67/world` | Package set: shared/world minus WiFi/BT/NVIDIA/laptop, plus open-vm-tools, xrdp, chrony, earlyoom |
+| `machines/vmware-esxi67/world` | Package set: shared/world minus WiFi/BT/NVIDIA/laptop, plus open-vm-tools, xrdp, chrony, earlyoom, and the workload stack (webkit-gtk:4.1, pwsh-bin, cifs-utils, OCR helpers) |
 | `machines/vmware-esxi67/fstab` | PVSCSI disk layout + 8G portage tmpfs |
 | `machines/vmware-esxi67/grub` | GRUB defaults (no GPU params) |
 | `machines/vmware-esxi67/zram-init.conf` | 8GB zstd compressed swap |
@@ -680,8 +681,8 @@ cd /usr/src/linux && make olddefconfig && make -j$(nproc)
 | `machines/vmware-esxi67/first-boot-20261222.log` | First boot evidence (LAN address redacted) |
 | `machines/vmware-esxi67/harvest/` | harvest.sh + deep_harvest.sh from the running install (2026-12-23) |
 | `machines/vmware-esxi67/HARDWARE.md` | Virtual hardware reference |
-| `machines/vmware-esxi67/STATUS.md` | Verification results, findings table, rebuild steps |
-| `machines/vmware-esxi67/INSTALL_GOTCHAS.md` | 9 VMware-guest lessons |
+| `machines/vmware-esxi67/STATUS.md` | Verification results, findings table, rebuild steps, workloads |
+| `machines/vmware-esxi67/INSTALL_GOTCHAS.md` | 11 lessons: VMware guest, plus MSSQL ODBC 18 and cifs-utils on Gentoo |
 
 ## Future Machine Notes
 

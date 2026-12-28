@@ -102,3 +102,13 @@ net-libs/nodejs
 net-misc/xrdp
 net-misc/xorgxrdp
 net-misc/chrony
+
+# Workloads (2026-12-28): court-document jobs, a Tauri 2 desktop app plus Python OCR/mail jobs
+net-libs/webkit-gtk:4.1
+app-shells/pwsh-bin
+net-fs/cifs-utils
+media-gfx/pngquant
+app-text/unpaper
+media-libs/jbig2enc
+app-crypt/mit-krb5
+app-arch/rpm2targz
