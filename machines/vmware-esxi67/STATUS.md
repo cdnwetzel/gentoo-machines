@@ -5,7 +5,7 @@ Role: XFCE desktop / RDP workstation running as a VMware ESXi 6.7 guest. It's th
 (0 failures, 1 warning: the harmless PCIe bridge-window dmesg lines). `update-system.sh check`/`verify`
 and `deploy-portage.sh` detect the machine; repo and live portage config agree.
 **Rebuilt 2026-12-23 with `-march=skylake-avx512`**: 840/840 packages, 0 failures (finding 1 closed).
-**Open: 10 stock `._cfg0000_*` files from the rebuild must be discarded, not merged (finding 14).**
+**Verified again 2026-12-28 after cleanup: `verify-install.sh` 0 failures, 1 warning (harmless PCIe bridge-window dmesg lines).** Open: disable root SSH (finding 5).
 
 ## How it was built (2026-12-22)
 
@@ -54,11 +54,11 @@ and `deploy-portage.sh` detect the machine; repo and live portage config agree.
 | 7 | Low | `/etc/conf.d/hostname="localhost"`; the real name comes from `/etc/hostname` | set it to `vmware-esxi67` | Fixed 2026-12-23 |
 | 8 | Low | `/boot/amd-uc.img` (linux-firmware `initramfs` USE) on an Intel guest; `intel-microcode` installed. A guest can't load microcode. | none needed; could drop both | Noted |
 | 9 | Low | earlyoom `--avoid` protects sshd/cronie but not Xorg/xrdp/lightdm on a desktop | consider adding them | Noted |
-| 10 | Info | 29 unread `eselect news` items | read them | Owner |
-| 11 | Info | Fedora ISO still attached as `sr0` | disconnect in ESXi | Owner |
+| 10 | Info | 29 unread `eselect news` items | read them | Fixed 2026-12-28: all marked read. Every item from 2018 on is unread on a fresh stage3, and none needs action on this install. One to remember: **GRUB upgrades** (2024-02-01). This VM boots from both `EFI/Gentoo/grubx64.efi` and the fallback `EFI/Boot/bootx64.efi`, so after a GRUB version bump run `grub-install` with and without `--removable`, or the fallback image goes stale against `/boot/grub` modules. Both images are identical today (grub 2.16-r2) |
+| 11 | Info | Fedora ISO still attached as `sr0` | disconnect in ESXi | Fixed 2026-12-28 (owner detached it) |
 | 12 | Info | `package.env` is a single file; `deploy-portage.sh` expects the `package.env/` directory layout | `tools/migrate-package-env.sh --apply` | Fixed 2026-12-23 (directives identical; `00-notmpfs` in sync) |
 | 13 | High | RDP logs in, shows "Configuring remote session", then closes. `startwm.sh` → `xinitrc` → `chooser.sh` picks the session from `XSESSION`, which was unset; `~/.xsession` is never read. The fallback (twm + xterm) isn't installed, so the session exits about a second after login | `XSESSION="Xfce4"` in `/etc/env.d/90xsession` + `env-update`; part3 [11.4b] and `verify-install.sh` now cover it | Fixed 2026-12-23 |
-| 14 | **High** | The rebuild reinstalled every package, so portage left 10 `._cfg0000_*` files: `hosts`, `locale.gen`, `lightdm/lightdm.conf`, `xrdp/sesman.ini`, `pam.d/system-auth`, `ssh/sshd_config`, `conf.d/zram-init`, `conf.d/display-manager`, `default/grub`, `default/earlyoom`. Each one is the package's stock default. Merging would set `AllowRootLogin=true`, drop the faillock deny/unlock settings, switch the display manager to `xdm` (no GUI), remove the hostname from `hosts`, and reset zram, GRUB and earlyoom | **Discard all 10, merge none**: `sudo find /etc -name '._cfg0000_*' -print -delete`. Don't let `dispatch-conf`, `etc-update` or `update-system.sh config-update` take them | Owner (needs root) |
+| 14 | **High** | The rebuild reinstalled every package, so portage left 10 `._cfg0000_*` files: `hosts`, `locale.gen`, `lightdm/lightdm.conf`, `xrdp/sesman.ini`, `pam.d/system-auth`, `ssh/sshd_config`, `conf.d/zram-init`, `conf.d/display-manager`, `default/grub`, `default/earlyoom`. Each one is the package's stock default. Merging would set `AllowRootLogin=true`, drop the faillock deny/unlock settings, switch the display manager to `xdm` (no GUI), remove the hostname from `hosts`, and reset zram, GRUB and earlyoom | **Discard all 10, merge none**: `sudo find /etc -name '._cfg0000_*' -print -delete`. Don't let `dispatch-conf`, `etc-update` or `update-system.sh config-update` take them | Fixed 2026-12-28: all 10 deleted, live `sesman.ini`/`system-auth`/`display-manager` confirmed intact; `verify-install.sh` 0 failures, 1 warning (bridge-window dmesg), XSESSION check passes |
 
 ### Kernel changes queued in kernel_config.sh
 

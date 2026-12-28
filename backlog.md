@@ -7,7 +7,8 @@
 ## High Priority — vmware-esxi67 (first VM)
 
 - [x] ~~**Rebuild vmware-esxi67 with `-march=skylake-avx512`**~~: done 2026-12-23 10:40–19:10 EST, 840/840 built, 0 failed, `update-system.sh verify` clean, no invalid-opcode traps [live ✓]
-- [ ] **vmware-esxi67: discard the 10 stock `._cfg0000_*` files the rebuild left in `/etc`.** Merging them would undo the hardening and the GUI. Run `sudo find /etc -name '._cfg0000_*' -print -delete`, then `sudo tools/verify-install.sh` (it should now report 0 failures, including the new xrdp XSESSION check). STATUS.md finding 14 [live]
+- [x] ~~vmware-esxi67: discard the 10 stock `._cfg0000_*` files the rebuild left in `/etc`~~: done 2026-12-28, `verify-install.sh` 0 failures [live ✓]
+- [ ] `update-system.sh world`: when `sys-boot/grub` changes version, re-run `grub-install` both with and without `--removable` on hosts that boot a fallback `EFI/Boot/bootx64.efi` (Gentoo news 2024-02-01, bug 920708); otherwise the fallback core image goes stale against `/boot/grub` modules [tooling]
 - [ ] Next vmware-esxi67 kernel update: confirm the queued `kernel_config.sh` changes landed (VMware absolute mouse, vsock, `X86_NATIVE_CPU` off) [live]
 
 ## Medium Priority — Hardware Tasks (require physical access)
