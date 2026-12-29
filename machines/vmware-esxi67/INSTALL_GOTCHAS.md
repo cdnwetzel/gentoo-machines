@@ -92,3 +92,11 @@ CIFS sub-options), `make modules`, compare each new module's `vermagic` with an 
 dependencies (NETFS_SUPPORT, ASN1, CRYPTO_LIB_ARC4, AES-GCM/CCM, KEYS, DNS_RESOLVER) were already
 built in. Put the same lines in `kernel_config.sh` so the next kernel keeps it.
 
+Boot and recovery: Gentoo's NetworkManager service stays inactive until `nm-online` sees a connection
+(`/etc/NetworkManager/dispatcher.d/10-openrc-status` then starts it), and `netmount` has `rc_need="net"`,
+so the mounts wait for the network on their own. What OpenRC lacks is a retry: a share that fails at boot
+(file server down) stays unmounted. `cifs-remount` (this directory, installed to `/usr/local/sbin`, run
+every 5 minutes by `cifs-remount.cron` in `/etc/cron.d`) mounts any fstab CIFS line that is not mounted and
+logs it. A share that drops while mounted reconnects by itself (CIFS `soft` default). Reboot-tested 2026-12-29:
+all three shares mounted by `netmount` with no login, and an unmounted share came back on the next pass.
+

@@ -1,0 +1,2 @@
+# /etc/cron.d/cifs-remount: remount CIFS shares that dropped or failed at boot
+*/5 * * * * root /usr/local/sbin/cifs-remount

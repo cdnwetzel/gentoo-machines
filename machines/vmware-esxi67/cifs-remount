@@ -1,0 +1,12 @@
+#!/bin/sh
+# Remount any CIFS share from /etc/fstab that is not mounted (e.g. the file server was down at boot).
+# OpenRC has no x-systemd.automount; cron runs this every 5 minutes (/etc/cron.d/cifs-remount).
+awk '$3=="cifs" && $1 !~ /^#/ && $4 !~ /(^|,)noauto(,|$)/ {print $2}' /etc/fstab | while read -r m; do
+    m=$(printf "%b" "$m")
+    mountpoint -q "$m" && continue
+    if timeout 60 mount "$m" 2>/tmp/cifs-remount.err; then
+        logger -t cifs-remount "mounted $m"
+    else
+        logger -t cifs-remount "mount $m failed: $(head -1 /tmp/cifs-remount.err)"
+    fi
+done

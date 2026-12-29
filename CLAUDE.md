@@ -677,6 +677,8 @@ cd /usr/src/linux && make olddefconfig && make -j$(nproc)
 | `machines/vmware-esxi67/zram-init.conf` | 8GB zstd compressed swap |
 | `machines/vmware-esxi67/sysctl-performance.conf` | VM/network tuning for 32GB + VMXNET3 |
 | `machines/vmware-esxi67/earlyoom.conf` | earlyoom thresholds and protected processes |
+| `machines/vmware-esxi67/cifs-remount` | `/usr/local/sbin`: mount any fstab CIFS share that is not mounted (OpenRC has no automount retry) |
+| `machines/vmware-esxi67/cifs-remount.cron` | `/etc/cron.d/cifs-remount`: run it every 5 minutes |
 | `machines/vmware-esxi67/gentoo_install_part3_chroot.sh` | One-shot chroot install, with the GURU, init-name and SSH-key fixes folded in |
 | `machines/vmware-esxi67/first-boot-20261222.log` | First boot evidence (LAN address redacted) |
 | `machines/vmware-esxi67/harvest/` | harvest.sh + deep_harvest.sh from the running install (2026-12-23) |
