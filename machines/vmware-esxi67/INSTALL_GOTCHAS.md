@@ -100,3 +100,15 @@ every 5 minutes by `cifs-remount.cron` in `/etc/cron.d`) mounts any fstab CIFS l
 logs it. A share that drops while mounted reconnects by itself (CIFS `soft` default). Reboot-tested 2026-12-29:
 all three shares mounted by `netmount` with no login, and an unmounted share came back on the next pass.
 
+## 12. A cron job that needs a desktop (AT-SPI, a real browser): console autologin and the `cron` group
+A job that drives a browser over the accessibility bus needs a running X session with its own D-Bus
+session bus; an RDP session is gone after a reboot or logout, and a bare `dbus-run-session` breaks the
+browser's network detection. On this VM LightDM logs the user in on the console (`autologin-user=`,
+`autologin-user-timeout=0`, `autologin-session=xfce` under `[Seat:*]`; Gentoo's `lightdm-autologin` PAM file
+needs no extra group). The console is only reachable through the hypervisor's own login. The job's wrapper
+reads `DISPLAY`, `XAUTHORITY` and `DBUS_SESSION_BUS_ADDRESS` from that session's `xfce4-session` (preferring
+`:0` over an RDP display). Restarting `display-manager` applies it without touching xrdp sessions.
+Gentoo's cronie keeps user crontabs under `/var/spool/cron` (`root:cron 0750`), so `crontab` fails with
+"'/var/spool/cron/crontabs' is not a directory" until the user is in the `cron` group (`gpasswd -a <user> cron`,
+then a new login).
+

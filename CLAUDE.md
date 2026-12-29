@@ -684,7 +684,7 @@ cd /usr/src/linux && make olddefconfig && make -j$(nproc)
 | `machines/vmware-esxi67/harvest/` | harvest.sh + deep_harvest.sh from the running install (2026-12-23) |
 | `machines/vmware-esxi67/HARDWARE.md` | Virtual hardware reference |
 | `machines/vmware-esxi67/STATUS.md` | Verification results, findings table, rebuild steps, workloads |
-| `machines/vmware-esxi67/INSTALL_GOTCHAS.md` | 11 lessons: VMware guest, plus MSSQL ODBC 18 and cifs-utils on Gentoo |
+| `machines/vmware-esxi67/INSTALL_GOTCHAS.md` | 12 lessons: VMware guest, MSSQL ODBC 18, cifs-utils and kernel CIFS, console autologin for desktop cron jobs |
 
 ## Future Machine Notes
 
