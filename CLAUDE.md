@@ -663,7 +663,7 @@ cd /usr/src/linux && make olddefconfig && make -j$(nproc)
 
 | File | Purpose |
 |------|---------|
-| `machines/vmware-esxi67/.config` | Running 6.18.70 kernel config (as built 2026-12-22) |
+| `machines/vmware-esxi67/.config` | Running 6.18.70 kernel config (as built 2026-12-22, CIFS modules added 2026-12-29) |
 | `machines/vmware-esxi67/kernel_config.sh` | Programmatic kernel config (VMware paravirtual drivers built-in; edits queued for the next build) |
 | `machines/vmware-esxi67/make.conf` | Portage: `-march=skylake-avx512`, VIDEO_CARDS="vmware", 8GB tmpfs |
 | `machines/vmware-esxi67/package.use` | installkernel+grub, NM -wifi -wext, open-vm-tools -vgauth -resolutionkms, cifs-utils -acl -ads -creds |

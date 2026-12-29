@@ -80,5 +80,15 @@ error means the driver loaded (a missing one says `Can't open lib`).
 `net-fs/cifs-utils` defaults to `acl ads`, which need `net-fs/samba` (dozens of packages). A mount with
 a credentials file needs neither: `net-fs/cifs-utils -acl -ads -creds`. Under OpenRC, drop systemd's
 `x-systemd.automount` from fstab lines copied off a systemd server; `_netdev` entries are mounted by
-`netmount`, and `noauto` keeps boot from stalling on a share whose credentials aren't there yet.
+`netmount` at boot (drop `noauto` once the credentials file exists, or they are never mounted).
+
+cifs-utils is only the userspace half: the first build of this kernel left `CONFIG_CIFS` unset, so
+`mount.cifs` failed with no `cifs` in `/proc/filesystems`. When the running kernel's build tree is
+still intact (same `.config`, `vmlinux`, `Module.symvers`) and modversions and module signing are
+off, CIFS can be added without a reboot: `scripts/config --module CIFS` (plus sub-options),
+`make olddefconfig`, check that the diff touches only CIFS/SMBFS/NLS_UCS2_UTILS (all `=m` or
+CIFS sub-options), `make modules`, compare each new module's `vermagic` with an installed one,
+`install -D` only the new `.ko` files (`cifs`, `cifs_md4`, `nls_ucs2_utils`), `depmod -a`. Its
+dependencies (NETFS_SUPPORT, ASN1, CRYPTO_LIB_ARC4, AES-GCM/CCM, KEYS, DNS_RESOLVER) were already
+built in. Put the same lines in `kernel_config.sh` so the next kernel keeps it.
 

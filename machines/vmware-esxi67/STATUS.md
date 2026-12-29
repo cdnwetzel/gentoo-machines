@@ -108,7 +108,7 @@ What the VM gained (all in `world` / `package.use` here unless noted):
 | Tauri 2 window | `net-libs/webkit-gtk:4.1` (88 packages with deps, ~2 h on 8 vCPU) |
 | PowerShell 7 | `app-shells/pwsh-bin` |
 | OCR | tesseract + poppler + ghostscript (already present); `pngquant`, `unpaper`, `jbig2enc` for ocrmypdf |
-| CIFS share mounts | `net-fs/cifs-utils -acl -ads -creds` (the defaults pull in all of samba); three `noauto` lines in `/etc/fstab`, mounted once the owner adds a credentials file |
+| CIFS share mounts | `net-fs/cifs-utils -acl -ads -creds` (the defaults pull in all of samba); three lines in `/etc/fstab` mounted by `netmount` at boot; kernel CIFS module added 2026-12-29 (it was missing, INSTALL_GOTCHAS #11); mounted and DFS links resolving, 2026-12-29 |
 | ODBC Driver 18 for SQL Server | not packaged: Microsoft's RHEL 9 RPM unpacked to `/opt/microsoft/msodbcsql18`, sha256 checked against the repo metadata, registered with unixODBC; `app-crypt/mit-krb5` for its GSSAPI libs (INSTALL_GOTCHAS #10) |
 | Python libraries | a venv in `/opt` on Python 3.13, versions pinned to the production server (not in `world`) |
 

@@ -193,6 +193,19 @@ $SC --module XFS_FS
 $SC --module EXFAT_FS
 $SC --module FUSE_FS
 
+# SMB/CIFS client for Windows file shares (2026-12-29). Options mirror the RHEL kernel the
+# shares were first mounted from; DFS_UPCALL resolves the share's DFS links (key.dns_resolver
+# from keyutils). Added to the running 6.18.70 as modules without a reboot (INSTALL_GOTCHAS #11).
+$SC --module CIFS
+$SC --enable CIFS_ALLOW_INSECURE_LEGACY
+$SC --enable CIFS_UPCALL
+$SC --enable CIFS_XATTR
+$SC --enable CIFS_POSIX
+$SC --enable CIFS_DEBUG
+$SC --enable CIFS_DFS_UPCALL
+$SC --disable CIFS_SWN_UPCALL
+$SC --disable SMB_SERVER
+
 $SC --enable TMPFS
 $SC --enable PROC_FS
 $SC --enable SYSFS
