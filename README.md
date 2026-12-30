@@ -1,5 +1,7 @@
 # gentoo-machines
 
+> **Status (2026-12-29):** active. 9 machines, 6 custom tools, 3 in production.
+
 Multi-machine Gentoo Linux kernel configurations, portage settings, and automated install tooling. Each machine has a tuned kernel `.config`, `make.conf`, programmatic `kernel_config.sh`, and hardware documentation derived from live harvesting.
 
 ## Machines
